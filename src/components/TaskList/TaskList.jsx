@@ -161,7 +161,8 @@ const TaskList = ({ currentDate, onTasksChange, onTaskEvent, onClose }) => {
     const willBeComplete = !tasksForDate[index].isComplete;
 
     if (willBeComplete) {
-      sounds.playGodzillaRoar();
+      sounds.playSlash();
+      sounds.playSuccess();
       if (onTaskEvent) {
         onTaskEvent({
           type: 'TASK_COMPLETED',

@@ -3,19 +3,18 @@ import * as THREE from 'three';
 import { motion, AnimatePresence } from 'framer-motion';
 import { sounds } from '../../utils/audio.js';
 import { createPhantomChronoScene } from '../PocketWatchMenu/ChronoCharacter3D.js';
-import { Clock, Volume2 } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import './PersonaMascot.css';
 
 const DIALOGUES = [
   'Press me to dive into the Chrono Pocket Watch!',
-  'Take your time... open the Chrono Watch to enter your Missions!',
+  'Take your time... open the Chrono Watch to check your Missions!',
   'Need focus, missions, or a break? Click the Chrono Watch!',
-  'Click me to zoom over my shoulder into the Chrono Menu!'
+  'Looking cool! Click to zoom over my shoulder into the Chrono Menu!'
 ];
 
 const PersonaMascot = ({
   recentEvent,
-  onTriggerRoar,
   onOpenPocketWatch,
   isCenteredStage = true,
   isHidden = false
@@ -24,29 +23,29 @@ const PersonaMascot = ({
   const hoveredRef = useRef(false);
 
   const [speech, setSpeech] = useState(DIALOGUES[0]);
-  const [isRoaring, setIsRoaring] = useState(false);
+  const [isAlertPulse, setIsAlertPulse] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
 
-  // React to recent task events (task completed / finished)
+  // React to recent task events without Godzilla roar voice
   useEffect(() => {
     if (!recentEvent) return;
 
     if (recentEvent.type === 'TASK_COMPLETED') {
-      setIsRoaring(true);
-      setSpeech(`TARGET ELIMINATED! 「 ${recentEvent.title || 'MISSION'} 」 DOWN!`);
-      const timer = setTimeout(() => setIsRoaring(false), 800);
+      setIsAlertPulse(true);
+      setSpeech(`MISSION CLEARED! 「 ${recentEvent.title || 'TARGET'} 」 SECURED!`);
+      const timer = setTimeout(() => setIsAlertPulse(false), 800);
       return () => clearTimeout(timer);
     } else if (recentEvent.type === 'ALL_DONE') {
-      setIsRoaring(true);
-      setSpeech('PALACE SECURED! MAXIMUM ATOMIC POWER REACHED!');
-      const timer = setTimeout(() => setIsRoaring(false), 1200);
+      setIsAlertPulse(true);
+      setSpeech('PALACE SECURED! ALL MISSIONS COMPLETE!');
+      const timer = setTimeout(() => setIsAlertPulse(false), 1200);
       return () => clearTimeout(timer);
     } else if (recentEvent.type === 'ENERGY_REWARDED') {
       setSpeech(`CHRONO SYNC! ${recentEvent.title}`);
     }
   }, [recentEvent]);
 
-  // Mount live animated 3D Character holding the gear stopwatch with ResizeObserver
+  // Mount live animated 3D Black & White Persona Man holding the gear stopwatch
   useEffect(() => {
     const container = canvasMountRef.current;
     if (!container) return;
@@ -107,88 +106,50 @@ const PersonaMascot = ({
     }
   };
 
-  const handleTriggerRoarClick = (e) => {
-    e.stopPropagation();
-    sounds.playGodzillaRoar();
-    setIsRoaring(true);
-    setSpeech('SKREEEE-OOOONK!! CHECK THE CHRONO WATCH!');
-    if (onTriggerRoar) onTriggerRoar();
-    setTimeout(() => setIsRoaring(false), 900);
-  };
-
   return (
-    <>
-      {/* Visual Comic Roar Burst when Roaring */}
-      <AnimatePresence>
-        {isRoaring && (
-          <motion.div
-            className="roar-comic-burst"
-            initial={{ scale: 0.2, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.8, opacity: 0 }}
-          >
-            SKREEEE-OOOONK!! ⚡
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div
-        className={`persona-mascot-container ${isCenteredStage ? 'is-centered' : 'is-corner'} ${isHidden ? 'is-hidden' : ''}`}
+    <div
+      className={`persona-mascot-container ${isCenteredStage ? 'is-centered' : 'is-corner'} ${isHidden ? 'is-hidden' : ''}`}
+    >
+      {/* Live 3D Black & White Persona Man holding the Animated Gear Stopwatch */}
+      <motion.div
+        className={`persona-3d-stage ${isHovered ? 'is-hovered' : ''}`}
+        onClick={handleMascotClick}
+        onMouseEnter={() => {
+          hoveredRef.current = true;
+          setIsHovered(true);
+          sounds.playClick();
+        }}
+        onMouseLeave={() => {
+          hoveredRef.current = false;
+          setIsHovered(false);
+        }}
+        whileTap={{ scale: 0.94 }}
+        title="Press Persona to zoom over shoulder into the Chrono Stopwatch!"
       >
-        {/* Live 3D Cel-Shaded Character holding the Animated Gear Stopwatch */}
-        <motion.div
-          className={`persona-3d-stage ${isHovered ? 'is-hovered' : ''}`}
-          onClick={handleMascotClick}
-          onMouseEnter={() => {
-            hoveredRef.current = true;
-            setIsHovered(true);
-            sounds.playClick();
-          }}
-          onMouseLeave={() => {
-            hoveredRef.current = false;
-            setIsHovered(false);
-          }}
-          whileTap={{ scale: 0.94 }}
-          title="Press character to zoom over shoulder into the Chrono Stopwatch!"
-        >
-          {/* Neon radial shadow pedestal behind 3D character */}
-          <div className="mascot-floor-glow" />
+        <div className="mascot-floor-glow" />
+        <div className="mascot-3d-canvas-host" ref={canvasMountRef} />
 
-          {/* Live WebGL 3D Character & Ticking Watch */}
-          <div className="mascot-3d-canvas-host" ref={canvasMountRef} />
+        {/* Floating Animated Watch Callout Tag */}
+        <div className="mascot-action-pill">
+          <Clock size={12} className="mascot-pill-spin" />
+          <span>{isCenteredStage ? 'PRESS CHRONO WATCH' : 'CHRONO WATCH'}</span>
+        </div>
+      </motion.div>
 
-          {/* Floating Animated Watch Callout Tag */}
-          <div className="mascot-action-pill">
-            <Clock size={12} className="mascot-pill-spin" />
-            <span>{isCenteredStage ? 'PRESS CHRONO WATCH' : 'CHRONO WATCH'}</span>
-          </div>
-
-          {/* Optional Roar Trigger Button */}
-          <button
-            type="button"
-            className="mascot-roar-btn"
-            onClick={handleTriggerRoarClick}
-            title="Unleash Shin Godzilla Roar"
-          >
-            <Volume2 size={12} />
-          </button>
-        </motion.div>
-
-        {/* Dynamic Comic Speech Bubble & Action Prompt */}
-        <motion.div
-          className="persona-speech-bubble"
-          onClick={handleMascotClick}
-          initial={{ opacity: 0, x: -10 }}
-          animate={{ opacity: 1, x: 0 }}
-          title="Click to dive into the Chrono Stopwatch!"
-        >
-          <span className="speech-sender">PHANTOM CHRONO // CLICK CHARACTER</span>
-          <p className={`speech-text ${isRoaring ? 'roar-highlight' : ''}`}>
-            {speech}
-          </p>
-        </motion.div>
-      </div>
-    </>
+      {/* Dynamic Comic Speech Bubble & Action Prompt */}
+      <motion.div
+        className="persona-speech-bubble"
+        onClick={handleMascotClick}
+        initial={{ opacity: 0, x: -10 }}
+        animate={{ opacity: 1, x: 0 }}
+        title="Click to dive into the Chrono Stopwatch!"
+      >
+        <span className="speech-sender">PHANTOM CHRONO // CLICK TO DIVE</span>
+        <p className={`speech-text ${isAlertPulse ? 'roar-highlight' : ''}`}>
+          {speech}
+        </p>
+      </motion.div>
+    </div>
   );
 };
 

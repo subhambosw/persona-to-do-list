@@ -1,4 +1,4 @@
-/* Animated 3D Persona Chrono Character Stage */
+/* Animated 3D Persona Man Chrono Character Stage */
 
 .persona-mascot-container {
   position: fixed;
@@ -16,7 +16,7 @@
   pointer-events: none;
 }
 
-/* Center Hero Landing Mode when App Opens (same bottom/left anchor properties!) */
+/* Center Hero Landing Mode when App Opens */
 .persona-mascot-container.is-centered {
   bottom: 50vh;
   left: 50vw;
@@ -26,8 +26,8 @@
 }
 
 .persona-mascot-container.is-centered .persona-3d-stage {
-  width: clamp(235px, 24vw, 340px);
-  height: clamp(285px, 31vw, 410px);
+  width: clamp(240px, 25vw, 350px);
+  height: clamp(290px, 32vw, 420px);
 }
 
 .persona-mascot-container.is-centered .mascot-floor-glow {
@@ -78,7 +78,7 @@
   width: 68%;
   height: 28px;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(157, 0, 255, 0.7) 0%, rgba(230, 0, 18, 0.3) 55%, transparent 75%);
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.45) 0%, rgba(157, 0, 255, 0.45) 55%, transparent 75%);
   filter: blur(7px);
   pointer-events: none;
   transition: all 0.25s ease;
@@ -86,13 +86,13 @@
 
 .persona-3d-stage.is-hovered .mascot-floor-glow {
   width: 86%;
-  background: radial-gradient(ellipse at center, rgba(255, 230, 0, 0.8) 0%, rgba(192, 38, 211, 0.55) 55%, transparent 78%);
+  background: radial-gradient(ellipse at center, rgba(255, 230, 0, 0.8) 0%, rgba(252, 22, 0, 0.45) 55%, transparent 78%);
 }
 
 .mascot-3d-canvas-host {
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.8));
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.85));
 }
 
 .mascot-3d-canvas-host canvas {
@@ -112,7 +112,7 @@
   gap: 5px;
   background: #000000;
   color: #ffffff;
-  border: 2px solid #9d00ff;
+  border: 2px solid #ffffff;
   padding: 3px 10px;
   font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif;
   font-size: 11px;
@@ -143,32 +143,6 @@
   to { transform: rotate(360deg); }
 }
 
-/* Quick Godzilla Roar Button */
-.mascot-roar-btn {
-  position: absolute;
-  top: 14px;
-  left: 10px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: rgba(13, 2, 26, 0.85);
-  border: 1.5px solid #c026d3;
-  color: #e9d5ff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 5;
-  transition: all 0.18s ease;
-}
-
-.mascot-roar-btn:hover {
-  background: #fc1600;
-  color: #ffe600;
-  border-color: #ffffff;
-  transform: scale(1.15);
-}
-
 /* Comic Speech Bubble */
 .persona-speech-bubble {
   position: relative;
@@ -194,7 +168,7 @@
   font-family: 'Bebas Neue', sans-serif;
   font-size: 0.82rem;
   letter-spacing: 0.08em;
-  color: #9d00ff;
+  color: #dc2626;
   display: block;
   margin-bottom: 0.08rem;
 }
@@ -215,54 +189,11 @@
   text-shadow: 1px 1px 0 #ffe600;
 }
 
-/* Roar Shockwave Visual Bubble */
-.roar-comic-burst {
-  position: fixed;
-  top: 40%;
-  left: 50%;
-  transform: translate(-50%, -50%) rotate(-6deg);
-  background: #fc1600;
-  color: #ffe600;
-  border: 4px solid #ffffff;
-  padding: 1rem 2.5rem;
-  font-family: 'Luckiest Guy', cursive;
-  font-size: 2.8rem;
-  letter-spacing: 0.08em;
-  box-shadow: -10px 10px 0 #000000, 0 0 50px rgba(252, 22, 0, 0.9);
-  clip-path: polygon(6% 0%, 100% 4%, 94% 100%, 0% 96%);
-  z-index: 9999;
-  pointer-events: none;
-  animation: burstShake 0.7s ease-out forwards;
-}
-
-@keyframes burstShake {
-  0% {
-    transform: translate(-50%, -50%) rotate(-6deg) scale(0.3);
-    opacity: 0;
-  }
-  20% {
-    transform: translate(-50%, -50%) rotate(4deg) scale(1.2);
-    opacity: 1;
-  }
-  40% {
-    transform: translate(-50%, -50%) rotate(-5deg) scale(1);
-    opacity: 1;
-  }
-  70% {
-    transform: translate(-50%, -50%) rotate(2deg) scale(1.05);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-50%, -50%) rotate(-2deg) scale(0.9);
-    opacity: 0;
-  }
-}
-
 @media (max-width: 768px) {
   .persona-speech-bubble {
     display: none;
   }
   .persona-mascot-container.is-centered {
-    transform: translate(-50%, -50%);
+    transform: translate(-50%, 46%);
   }
 }

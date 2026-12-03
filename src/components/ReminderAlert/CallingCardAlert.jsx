@@ -6,8 +6,7 @@ import './CallingCardAlert.css';
 
 const CallingCardAlert = ({ task, onComplete, onSnooze, onDismiss }) => {
   useEffect(() => {
-    // Play both the authentic Godzilla roar AND the dramatic alarm sting on takeover!
-    sounds.playGodzillaRoar();
+    // Play Persona 5 Calling Card alarm sting on takeover
     sounds.playAlarmSting();
   }, [task]);
 

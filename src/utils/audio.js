@@ -1,24 +1,8 @@
-// Web Audio & HTML5 Audio Controller for Persona 5 & Original Godzilla Roar
+// Web Audio Controller for Persona 5 Crisp UI & Tactical SFX
 class SoundController {
   constructor() {
     this.ctx = null;
     this.muted = false;
-    this.godzillaAudio = null;
-    this.initAudioElement();
-  }
-
-  initAudioElement() {
-    if (typeof window !== 'undefined') {
-      try {
-        const base = import.meta.env.BASE_URL || './';
-        const soundPath = base.endsWith('/') ? `${base}godzilla_roar.mp3` : `${base}/godzilla_roar.mp3`;
-        this.godzillaAudio = new Audio(soundPath);
-        this.godzillaAudio.preload = 'auto';
-        this.godzillaAudio.volume = 0.85;
-      } catch (err) {
-        console.warn('Audio element initialization failed, using Web Audio fallback', err);
-      }
-    }
   }
 
   init() {
@@ -35,9 +19,6 @@ class SoundController {
 
   toggleMute() {
     this.muted = !this.muted;
-    if (this.godzillaAudio) {
-      this.godzillaAudio.muted = this.muted;
-    }
     return this.muted;
   }
 
@@ -45,27 +26,11 @@ class SoundController {
     return this.muted;
   }
 
-  // 🦖 THE ORIGINAL GODZILLA ROAR VOICE
+  // Persona 5 Tactical Finisher Chime (replaces legacy Godzilla roar voice)
   playGodzillaRoar() {
     if (this.muted) return;
-
-    if (this.godzillaAudio) {
-      try {
-        this.godzillaAudio.currentTime = 0;
-        const playPromise = this.godzillaAudio.play();
-        if (playPromise !== undefined) {
-          playPromise.catch(() => {
-            // If browser autoplay policy blocks it before user gesture, fallback to Web Audio
-            this.playSyntheticRoarFallback();
-          });
-        }
-        return;
-      } catch {
-        this.playSyntheticRoarFallback();
-      }
-    } else {
-      this.playSyntheticRoarFallback();
-    }
+    this.playSlash();
+    this.playSuccess();
   }
 
   // Persona 5 Snappy Menu Move / Select Click

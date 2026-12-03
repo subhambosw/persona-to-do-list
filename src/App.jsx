@@ -119,8 +119,8 @@ function App() {
 
   // Calling Card Alert Handlers:
   const handleCompleteFromAlert = (task) => {
-    sounds.playGodzillaRoar();
-    sounds.playAtomicBlast();
+    sounds.playSlash();
+    sounds.playSuccess();
     const all = loadFromStorage();
     const updated = all.map((t) => (t.id === task.id ? { ...t, isComplete: true } : t));
     saveToStorage(updated);
@@ -253,11 +253,6 @@ function App() {
         isCenteredStage={!isTasksOpen}
         isHidden={isPocketWatchOpen}
         onOpenPocketWatch={() => setIsPocketWatchOpen(true)}
-        onTriggerRoar={() => {
-          setIsTremorActive(true);
-          setIsFiringBeam(true);
-          setTimeout(() => setIsTremorActive(false), 650);
-        }}
       />
 
       {/* Bottom Right: "Take Your Time" Hat & Logo with SFX and Beam trigger */}

@@ -1,19 +1,50 @@
 import * as THREE from 'three';
 
 /**
- * Generates a discrete stepped DataTexture for crisp anime cel-shading (MeshToonMaterial).
+ * Generates a discrete high-contrast cel-shading ramp for crisp Persona 5 manga shading.
  */
 function createToonGradientTexture() {
   const colors = new Uint8Array([
-    38, 38, 56, 255,    // deep cel shadow band
-    132, 134, 175, 255, // crisp mid-tone band
-    255, 255, 255, 255  // bright highlight band
+    30, 30, 38, 255,
+    185, 185, 200, 255,
+    255, 255, 255, 255
   ]);
   const tex = new THREE.DataTexture(colors, 3, 1, THREE.RGBAFormat);
   tex.minFilter = THREE.NearestFilter;
   tex.magFilter = THREE.NearestFilter;
   tex.generateMipmaps = false;
   tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Creates a crisp Persona 5 Joker black-and-white halftone dot bang highlight texture.
+ */
+function createHalftoneHairTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#09090d';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Diagonal comic white halftone dots matching joker.png bangs crest
+  ctx.fillStyle = '#ffffff';
+  for (let y = 24; y < 220; y += 22) {
+    for (let x = 24; x < 230; x += 22) {
+      const distFromCenter = Math.hypot(x - 128, y - 120);
+      if (distFromCenter < 105) {
+        const radius = Math.max(2, 8.5 - distFromCenter * 0.05);
+        ctx.beginPath();
+        ctx.arc(x + (y % 44 === 0 ? 11 : 0), y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
@@ -26,7 +57,6 @@ function createWatchDialTexture() {
   canvas.height = 512;
   const ctx = canvas.getContext('2d');
 
-  // Deep radial purple-indigo celestial glow
   const grad = ctx.createRadialGradient(256, 256, 12, 256, 256, 256);
   grad.addColorStop(0, '#9333ea');
   grad.addColorStop(0.45, '#5b21b6');
@@ -35,7 +65,6 @@ function createWatchDialTexture() {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Subtle Persona spiral arcs
   ctx.strokeStyle = 'rgba(216, 180, 254, 0.28)';
   ctx.lineWidth = 4;
   for (let r = 60; r <= 195; r += 45) {
@@ -44,14 +73,12 @@ function createWatchDialTexture() {
     ctx.stroke();
   }
 
-  // Outer dial ring
   ctx.strokeStyle = '#e9d5ff';
   ctx.lineWidth = 7;
   ctx.beginPath();
   ctx.arc(256, 256, 214, 0, Math.PI * 2);
   ctx.stroke();
 
-  // 12 bold hour ticks
   ctx.save();
   ctx.translate(256, 256);
   for (let i = 0; i < 12; i++) {
@@ -69,9 +96,9 @@ function createWatchDialTexture() {
 }
 
 /**
- * Adds a crisp inverted-hull black comic outline mesh as a child of a geometry mesh.
+ * Adds a crisp inverted-hull ink outline (white rim for black Persona coat/hair, black ink for white elements).
  */
-function addInkOutline(mesh, thickness = 1.06, color = 0x050508) {
+function addInkOutline(mesh, thickness = 1.06, color = 0xffffff) {
   const outlineMat = new THREE.MeshBasicMaterial({
     color,
     side: THREE.BackSide
@@ -83,183 +110,220 @@ function addInkOutline(mesh, thickness = 1.06, color = 0x050508) {
 }
 
 /**
- * Builds the 3D cel-shaded Phantom Thief character + hinged mechanical gear pocket watch.
+ * Builds the 3D Black-and-White Persona Man (Joker style from joker.png / p5b.jpg) + hinged mechanical gear pocket watch.
  */
 export function createPhantomChronoScene() {
   const scene = new THREE.Scene();
   const gradientMap = createToonGradientTexture();
+  const halftoneTex = createHalftoneHairTexture();
 
-  // Anime cel-shaded lighting
-  const ambientLight = new THREE.AmbientLight(0xd8b4fe, 0.85);
+  // Sharp Persona 5 dramatic lighting
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
   scene.add(ambientLight);
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
   keyLight.position.set(2.5, 4.2, 3.2);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0x9333ea, 1.5);
+  const rimLight = new THREE.DirectionalLight(0xe5e7eb, 1.3);
   rimLight.position.set(-3.2, 2.0, -2.5);
   scene.add(rimLight);
 
   const watchGlowLight = new THREE.PointLight(0xa855f7, 2.2, 3.5);
   scene.add(watchGlowLight);
 
-  // Materials
-  const matHood = new THREE.MeshToonMaterial({ color: 0x212346, gradientMap });
-  const matHoodPatch = new THREE.MeshToonMaterial({ color: 0x35396e, gradientMap });
-  const matCoat = new THREE.MeshToonMaterial({ color: 0x15172c, gradientMap });
-  const matTrimBlue = new THREE.MeshToonMaterial({ color: 0x3f2ec9, gradientMap });
-  const matStitch = new THREE.MeshToonMaterial({ color: 0xc7d2fe, gradientMap });
-  const matGlove = new THREE.MeshToonMaterial({ color: 0xf4f4f8, gradientMap });
+  // Authentic High-Contrast Black & White Persona Palette
+  const matJetBlack = new THREE.MeshBasicMaterial({ color: 0x09090d });
+  const matCoatHighlight = new THREE.MeshToonMaterial({ color: 0x16161f, gradientMap });
+  const matHairHalftone = new THREE.MeshBasicMaterial({ map: halftoneTex });
+  const matPorcelain = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+  const matGlove = new THREE.MeshToonMaterial({ color: 0xf8fafc, gradientMap });
+  const matVestDark = new THREE.MeshBasicMaterial({ color: 0x181822 });
   const matWatchMetal = new THREE.MeshToonMaterial({ color: 0x2b2b40, gradientMap });
   const matWatchGear = new THREE.MeshToonMaterial({ color: 0x1a1a2b, gradientMap });
-  const matMirrorPlate = new THREE.MeshToonMaterial({ color: 0xa1a1aa, gradientMap });
-  const matPackPurple = new THREE.MeshToonMaterial({ color: 0x4c1dff, gradientMap });
-  const matEyeMagenta = new THREE.MeshBasicMaterial({ color: 0xff2a85 });
-  const matTeethWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const matMirrorPlate = new THREE.MeshToonMaterial({ color: 0xd4d4d8, gradientMap });
 
-  // Root Character Group
   const character = new THREE.Group();
   scene.add(character);
 
-  // ================= LEGS & FLARED BELL-BOTTOM PANTS =================
+  // ================= TAILORED BLACK PANTS & FLARED COAT TAIL =================
   const legsGroup = new THREE.Group();
   legsGroup.position.set(0, 0.55, 0);
   character.add(legsGroup);
 
-  const leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.25, 0.88, 12), matCoat);
-  leftLeg.position.set(-0.17, -0.35, 0);
-  leftLeg.rotation.z = -0.1;
-  addInkOutline(leftLeg, 1.07);
+  const leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.14, 0.88, 10), matJetBlack);
+  leftLeg.position.set(-0.14, -0.35, 0);
+  leftLeg.rotation.z = -0.06;
+  addInkOutline(leftLeg, 1.08, 0xffffff);
   legsGroup.add(leftLeg);
 
-  const rightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.25, 0.88, 12), matHoodPatch);
-  rightLeg.position.set(0.17, -0.35, 0);
-  rightLeg.rotation.z = 0.1;
-  addInkOutline(rightLeg, 1.07);
+  const rightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.14, 0.88, 10), matJetBlack);
+  rightLeg.position.set(0.14, -0.35, 0);
+  rightLeg.rotation.z = 0.06;
+  addInkOutline(rightLeg, 1.08, 0xffffff);
   legsGroup.add(rightLeg);
 
-  // ================= TORSO & UPPER COAT =================
+  // Dramatic flaring black trench coattails (matches p5b.jpg silhouette)
+  const coattailLeft = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.65, 0.06), matJetBlack);
+  coattailLeft.position.set(-0.15, -0.15, 0.14);
+  coattailLeft.rotation.set(0.22, 0.1, -0.22);
+  addInkOutline(coattailLeft, 1.09, 0xffffff);
+  legsGroup.add(coattailLeft);
+
+  const coattailRight = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.65, 0.06), matJetBlack);
+  coattailRight.position.set(0.15, -0.15, 0.14);
+  coattailRight.rotation.set(0.22, -0.1, 0.22);
+  addInkOutline(coattailRight, 1.09, 0xffffff);
+  legsGroup.add(coattailRight);
+
+  // ================= SLEEK BLACK PHANTOM THIEF TORSO & HIGH COLLAR =================
   const torsoGroup = new THREE.Group();
   torsoGroup.position.set(0, 0.72, 0);
   character.add(torsoGroup);
 
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.72, 12), matCoat);
-  torso.position.set(0, 0.25, 0);
-  addInkOutline(torso, 1.065);
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.15, 0.74, 12), matCoatHighlight);
+  torso.position.set(0, 0.26, 0);
+  addInkOutline(torso, 1.07, 0xffffff);
   torsoGroup.add(torso);
 
-  // Diagonal blue trim strap across back/shoulder
-  const strap = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.75, 8), matTrimBlue);
-  strap.position.set(-0.12, 0.26, 0.12);
-  strap.rotation.z = 0.38;
-  addInkOutline(strap, 1.08);
-  torsoGroup.add(strap);
+  // Crisp White Vest Collar V facing FRONT (-Z)
+  const collarV = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 3), matPorcelain);
+  collarV.position.set(0, 0.45, -0.17);
+  collarV.rotation.set(-0.15, Math.PI, Math.PI);
+  addInkOutline(collarV, 1.09, 0x050508);
+  torsoGroup.add(collarV);
 
-  // ================= GLOWING SHIN-PHANTOM CREATURE BACKPACK =================
-  const packGroup = new THREE.Group();
-  packGroup.position.set(0, 0.26, 0.22);
-  torsoGroup.add(packGroup);
+  // Dark inner tie strip
+  const tie = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.22, 0.02), matVestDark);
+  tie.position.set(0, 0.41, -0.21);
+  torsoGroup.add(tie);
 
-  const packHead = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 14), matPackPurple);
-  packHead.scale.set(1.08, 0.92, 0.84);
-  addInkOutline(packHead, 1.08);
-  packGroup.add(packHead);
+  // SIGNATURE DRAMATIC HIGH UPTURNED JOKER COAT COLLAR (visible in BOTH front & over-the-shoulder!)
+  const collarGroup = new THREE.Group();
+  collarGroup.position.set(0, 0.60, 0);
+  torsoGroup.add(collarGroup);
 
-  const eyeGeo = new THREE.BoxGeometry(0.08, 0.038, 0.04);
-  const eyeL = new THREE.Mesh(eyeGeo, matEyeMagenta);
-  eyeL.position.set(-0.08, 0.04, 0.165);
-  eyeL.rotation.z = -0.3;
-  packGroup.add(eyeL);
+  const collarBack = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.21, 0.26, 12, 1, false, -0.7, Math.PI + 1.4), matJetBlack);
+  collarBack.position.set(0, 0.10, 0.03);
+  collarBack.rotation.y = -Math.PI / 2 + 0.7;
+  addInkOutline(collarBack, 1.07, 0xffffff);
+  collarGroup.add(collarBack);
 
-  const eyeR = new THREE.Mesh(eyeGeo, matEyeMagenta);
-  eyeR.position.set(0.08, 0.04, 0.165);
-  eyeR.rotation.z = 0.3;
-  packGroup.add(eyeR);
+  // Sharp Pointed Side Collar Wing Tips (left & right — iconic joker.png silhouette!)
+  const collarWingGeo = new THREE.ConeGeometry(0.14, 0.34, 4);
+  const collarWingL = new THREE.Mesh(collarWingGeo, matJetBlack);
+  collarWingL.position.set(-0.24, 0.12, -0.08);
+  collarWingL.rotation.set(-0.25, 0.2, 0.72);
+  addInkOutline(collarWingL, 1.08, 0xffffff);
+  collarGroup.add(collarWingL);
 
-  const mouthBar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.05), matTeethWhite);
-  mouthBar.position.set(0, -0.05, 0.16);
-  packGroup.add(mouthBar);
+  const collarWingR = new THREE.Mesh(collarWingGeo, matJetBlack);
+  collarWingR.position.set(0.24, 0.12, -0.08);
+  collarWingR.rotation.set(-0.25, -0.2, -0.72);
+  addInkOutline(collarWingR, 1.08, 0xffffff);
+  collarGroup.add(collarWingR);
 
-  const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), matEyeMagenta);
-  tongue.scale.set(0.9, 0.65, 1.2);
-  tongue.position.set(-0.04, -0.095, 0.185);
-  packGroup.add(tongue);
+  // ================= BLACK & WHITE PERSONA MAN HEAD (JOKER STYLE!) =================
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 0.69, -0.02);
+  torsoGroup.add(headGroup);
 
-  // ================= SCULPTED STYLIZED STITCHED HOOD (NO CUBE!) =================
-  const hoodGroup = new THREE.Group();
-  hoodGroup.position.set(-0.02, 0.65, -0.02);
-  torsoGroup.add(hoodGroup);
+  // Porcelain White Manga Face & Sculpted Chin (facing -Z)
+  const faceHead = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 14), matPorcelain);
+  faceHead.scale.set(0.88, 1.08, 0.92);
+  faceHead.position.set(0, 0.20, -0.02);
+  addInkOutline(faceHead, 1.06, 0x050508);
+  headGroup.add(faceHead);
 
-  // Smooth faceted outer dome/drape of the hood
-  const hoodDome = new THREE.Mesh(new THREE.SphereGeometry(0.27, 12, 10), matHood);
-  hoodDome.scale.set(0.96, 1.14, 1.06);
-  hoodDome.position.set(0, 0.27, 0.02);
-  addInkOutline(hoodDome, 1.065);
-  hoodGroup.add(hoodDome);
+  // Sharp Black Cheek Shadow Contour & Expressive Anime Eyes + Smirk (on -Z face!)
+  const eyeShapeGeo = new THREE.BoxGeometry(0.052, 0.038, 0.02);
+  const eyeL = new THREE.Mesh(eyeShapeGeo, matJetBlack);
+  eyeL.position.set(-0.062, 0.21, -0.175);
+  eyeL.rotation.set(0, 0.18, 0.14);
+  headGroup.add(eyeL);
 
-  // Draped collar Skirt at base of hood
-  const hoodCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.29, 0.24, 10), matHood);
-  hoodCollar.position.set(0, 0.12, 0.02);
-  hoodCollar.rotation.x = 0.12;
-  addInkOutline(hoodCollar, 1.07);
-  hoodGroup.add(hoodCollar);
+  const eyeR = new THREE.Mesh(eyeShapeGeo, matJetBlack);
+  eyeR.position.set(0.062, 0.21, -0.175);
+  eyeR.rotation.set(0, -0.18, -0.14);
+  headGroup.add(eyeR);
 
-  // Pointed draped cloth cowl tail pointing back-left (characteristic silhouette!)
-  const hoodTail = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.42, 7), matHood);
-  hoodTail.position.set(-0.04, 0.36, 0.22);
-  hoodTail.rotation.set(1.12, -0.15, 0.1);
-  addInkOutline(hoodTail, 1.07);
-  hoodGroup.add(hoodTail);
+  // Tiny sharp white eye glints
+  const glintGeo = new THREE.BoxGeometry(0.016, 0.016, 0.022);
+  const glintL = new THREE.Mesh(glintGeo, matPorcelain);
+  glintL.position.set(-0.058, 0.215, -0.18);
+  headGroup.add(glintL);
+  const glintR = new THREE.Mesh(glintGeo, matPorcelain);
+  glintR.position.set(0.058, 0.215, -0.18);
+  headGroup.add(glintR);
 
-  // Darker-blue stitched fabric patch draped along top-left & back of hood
-  const hoodPatch = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), matHoodPatch);
-  hoodPatch.scale.set(0.85, 0.72, 1.12);
-  hoodPatch.position.set(-0.06, 0.41, 0.12);
-  hoodGroup.add(hoodPatch);
+  // Sharp black comic cheek shadow & confident Joker smirk
+  const cheekShadow = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.14, 3), matJetBlack);
+  cheekShadow.position.set(0.11, 0.12, -0.12);
+  cheekShadow.rotation.set(0.3, 0.6, 0.4);
+  headGroup.add(cheekShadow);
 
-  // Bold coarse stitches running across the RIGHT-BACK & LEFT seams so BOTH idle and over-the-shoulder see them cleanly!
-  const stitchBarGeo = new THREE.BoxGeometry(0.022, 0.068, 0.022);
-  const crossStitchCoords = [
-    // Right-side hood seam (visible over left shoulder when camera flies behind!)
-    [0.21, 0.42, 0.02, 0.15, -0.4],
-    [0.23, 0.32, 0.06, 0.1, -0.2],
-    [0.23, 0.22, 0.10, -0.1, 0.15],
-    [0.19, 0.14, 0.14, 0.1, 0.35],
-    // Back cowl seam (visible in idle AND edge of closeup!)
-    [0.08, 0.25, 0.27, 0.3, 0.1],
-    [-0.04, 0.28, 0.28, -0.2, 0.2],
-    [-0.14, 0.31, 0.24, 0.2, -0.2],
-    // Top patch edge stitches
-    [0.08, 0.47, 0.11, 0.2, 0.7],
-    [0.01, 0.49, 0.16, -0.1, 0.8]
+  const smirk = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.012, 0.015), matJetBlack);
+  smirk.position.set(0.01, 0.10, -0.172);
+  smirk.rotation.z = 0.16;
+  headGroup.add(smirk);
+
+  // Iconic Shaggy Spiky Black Anime Hair (solid jet black crown with white cutout outline; halftone only on subtle front crest!)
+  const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), matJetBlack);
+  hairCrown.scale.set(1.02, 0.98, 1.05);
+  hairCrown.position.set(0, 0.27, 0.02);
+  addInkOutline(hairCrown, 1.06, 0xffffff);
+  headGroup.add(hairCrown);
+
+  // Subtle Halftone Accent Crest on Front Upper Bangs ONLY (echoes joker.png without covering back of head!)
+  const hairFrontCrest = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), matHairHalftone);
+  hairFrontCrest.scale.set(1.1, 0.55, 0.7);
+  hairFrontCrest.position.set(0.03, 0.36, -0.11);
+  headGroup.add(hairFrontCrest);
+
+  // Dynamic Messy Joker Hair Spikes (raised slightly on front so eyes & smirk remain crisp!)
+  const spikeGeo = new THREE.ConeGeometry(0.085, 0.24, 5);
+  const hairSpikes = [
+    // Front swept messy bangs over forehead (-Z) — raised slightly so eyes show!
+    [-0.09, 0.35, -0.16, -1.65, 0.25, 0.45],
+    [0.01, 0.37, -0.18, -1.6, 0, -0.15],
+    [0.10, 0.35, -0.15, -1.65, -0.25, -0.48],
+    // Side locks & temple spikes
+    [-0.19, 0.26, -0.08, -0.2, 0.1, 1.6],
+    [-0.21, 0.18, 0.01, 0.1, 0.1, 1.9],
+    [0.19, 0.26, -0.08, -0.2, -0.1, -1.6],
+    [0.21, 0.18, 0.01, 0.1, -0.1, -1.9],
+    // Top & Back spiky silhouette (sleek jet-black + crisp white rim in over-the-shoulder!)
+    [0, 0.45, 0.02, -0.2, 0, 0.1],
+    [-0.13, 0.41, 0.06, 0.3, 0, 0.7],
+    [0.13, 0.41, 0.06, 0.3, 0, -0.7],
+    [0, 0.33, 0.21, 1.15, 0, 0],
+    [-0.15, 0.27, 0.18, 1.0, 0.2, 0.65],
+    [0.15, 0.27, 0.18, 1.0, -0.2, -0.65],
+    [-0.08, 0.14, 0.21, 1.65, 0, 0.35],
+    [0.08, 0.14, 0.21, 1.65, 0, -0.35]
   ];
-  crossStitchCoords.forEach(([sx, sy, sz, rx, rz]) => {
-    const b1 = new THREE.Mesh(stitchBarGeo, matStitch);
-    b1.position.set(sx, sy, sz);
-    b1.rotation.set(rx, 0, rz + 0.55);
-    hoodGroup.add(b1);
-
-    const b2 = new THREE.Mesh(stitchBarGeo, matStitch);
-    b2.position.set(sx, sy, sz);
-    b2.rotation.set(rx, 0, rz - 0.55);
-    hoodGroup.add(b2);
+  hairSpikes.forEach(([hx, hy, hz, rx, ry, rz]) => {
+    const spike = new THREE.Mesh(spikeGeo, matJetBlack);
+    spike.position.set(hx, hy, hz);
+    spike.rotation.set(rx, ry, rz);
+    addInkOutline(spike, 1.09, 0xffffff);
+    headGroup.add(spike);
   });
 
-  // ================= LEFT ARM (IDLE HANGING) =================
+  // ================= LEFT ARM =================
   const leftArmPivot = new THREE.Group();
-  leftArmPivot.position.set(-0.26, 0.50, 0);
+  leftArmPivot.position.set(-0.25, 0.50, 0);
   torsoGroup.add(leftArmPivot);
 
-  const leftSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.135, 0.46, 10), matCoat);
-  leftSleeve.position.set(-0.08, -0.21, -0.02);
-  leftSleeve.rotation.z = -0.34;
-  addInkOutline(leftSleeve, 1.08);
+  const leftSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.105, 0.48, 10), matJetBlack);
+  leftSleeve.position.set(-0.07, -0.22, 0);
+  leftSleeve.rotation.z = -0.28;
+  addInkOutline(leftSleeve, 1.08, 0xffffff);
   leftArmPivot.add(leftSleeve);
 
-  const leftHand = new THREE.Mesh(new THREE.DodecahedronGeometry(0.09, 0), matGlove);
-  leftHand.position.set(-0.16, -0.45, -0.04);
-  addInkOutline(leftHand, 1.12);
+  const leftHand = new THREE.Mesh(new THREE.DodecahedronGeometry(0.085, 0), matGlove);
+  leftHand.position.set(-0.14, -0.46, 0);
+  addInkOutline(leftHand, 1.12, 0x050508);
   leftArmPivot.add(leftHand);
 
   // ================= RIGHT ARM + CRADLED HINGED GEAR STOPWATCH =================
@@ -267,24 +331,22 @@ export function createPhantomChronoScene() {
   rightArmPivot.position.set(0.24, 0.49, -0.02);
   torsoGroup.add(rightArmPivot);
 
-  const rightSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.13, 0.46, 10), matCoat);
-  rightSleeve.position.set(0.07, -0.20, -0.04);
+  const rightSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.105, 0.48, 10), matJetBlack);
+  rightSleeve.position.set(0.07, -0.21, -0.03);
   rightSleeve.rotation.z = 0.28;
-  addInkOutline(rightSleeve, 1.08);
+  addInkOutline(rightSleeve, 1.08, 0xffffff);
   rightArmPivot.add(rightSleeve);
 
-  // Gloved Hand holding Watch
   const watchHandPivot = new THREE.Group();
-  watchHandPivot.position.set(0.13, -0.44, -0.08);
+  watchHandPivot.position.set(0.13, -0.45, -0.07);
   rightArmPivot.add(watchHandPivot);
 
-  // Helper to build a 3D cogged disc casing
   const createGearRimDisc = (radius, depth, teethCount, frontMat, backMat = matWatchGear) => {
     const gearGroup = new THREE.Group();
 
     const body = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, depth, 22), matWatchMetal);
     body.rotation.x = Math.PI / 2;
-    addInkOutline(body, 1.07);
+    addInkOutline(body, 1.07, 0x050508);
     gearGroup.add(body);
 
     const toothGeo = new THREE.BoxGeometry(0.036, 0.046, depth * 0.9);
@@ -297,7 +359,7 @@ export function createPhantomChronoScene() {
         0
       );
       tooth.rotation.z = angle;
-      addInkOutline(tooth, 1.12);
+      addInkOutline(tooth, 1.12, 0x050508);
       gearGroup.add(tooth);
     }
 
@@ -314,12 +376,11 @@ export function createPhantomChronoScene() {
     return gearGroup;
   };
 
-  // -------- WATCH ASSEMBLY (Upper Purple Dial + Bottom Hinged Lid in Fingers!) --------
+  // -------- WATCH ASSEMBLY --------
   const watchRoot = new THREE.Group();
   watchRoot.position.set(0, 0.06, -0.02);
   watchHandPivot.add(watchRoot);
 
-  // 1. UPPER WATCH DISC (The main glowing purple dial facing camera cleanly in over-the-shoulder!)
   const dialTexture = createWatchDialTexture();
   const matDialGlow = new THREE.MeshBasicMaterial({ map: dialTexture });
 
@@ -327,24 +388,22 @@ export function createPhantomChronoScene() {
   watchUpperDial.position.set(0, 0.14, 0);
   watchRoot.add(watchUpperDial);
 
-  // Crown ring on very top of the watch
   const crownRing = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.007, 8, 16), matWatchGear);
   crownRing.position.set(0, 0.30, 0);
   watchRoot.add(crownRing);
 
-  // Live 3D Clock Hands attached onto the purple dial face
   const handsPivot = new THREE.Group();
   handsPivot.position.set(0, 0.14, 0.022);
   watchRoot.add(handsPivot);
 
   const hourHandPivot = new THREE.Group();
-  const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.06, 0.008), matCoat);
+  const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.06, 0.008), matJetBlack);
   hourHand.position.set(0, 0.026, 0);
   hourHandPivot.add(hourHand);
   handsPivot.add(hourHandPivot);
 
   const minHandPivot = new THREE.Group();
-  const minHand = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.088, 0.008), matCoat);
+  const minHand = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.088, 0.008), matJetBlack);
   minHand.position.set(0, 0.04, 0.002);
   minHandPivot.add(minHand);
   handsPivot.add(minHandPivot);
@@ -358,7 +417,6 @@ export function createPhantomChronoScene() {
   secHandPivot.add(secHand);
   handsPivot.add(secHandPivot);
 
-  // 2. LOWER HINGED GEAR COVER (Swings DOWN & FORWARD on hinge when open, cradled by white fingers!)
   const watchLowerHinge = new THREE.Group();
   watchLowerHinge.position.set(0, 0, 0);
   watchRoot.add(watchLowerHinge);
@@ -367,73 +425,63 @@ export function createPhantomChronoScene() {
   watchLowerCover.position.set(0, -0.145, 0);
   watchLowerHinge.add(watchLowerCover);
 
-  // White Gloved Fingers gripping the lower gear cradle cleanly!
+  // White Phantom Glove Fingers cradling the open gear pocket watch!
   const glovePalm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.10, 0.11), matGlove);
   glovePalm.position.set(0, -0.16, -0.06);
-  addInkOutline(glovePalm, 1.12);
+  addInkOutline(glovePalm, 1.12, 0x050508);
   watchLowerHinge.add(glovePalm);
 
   const fingerGeo = new THREE.CapsuleGeometry(0.022, 0.065, 4, 6);
   const fingerOffsets = [
-    [-0.135, -0.11, 0.015, 0.25, 0, -0.75], // left top finger gripping rim
-    [-0.145, -0.17, 0.01, 0.15, 0, -1.1],   // left middle finger gripping rim
-    [-0.11, -0.23, 0.01, 0.1, 0, -0.8],     // left lower finger
-    [0.14, -0.12, 0.015, 0.2, 0, 0.8]       // right thumb gripping rim
+    [-0.135, -0.11, 0.015, 0.25, 0, -0.75],
+    [-0.145, -0.17, 0.01, 0.15, 0, -1.1],
+    [-0.11, -0.23, 0.01, 0.1, 0, -0.8],
+    [0.14, -0.12, 0.015, 0.2, 0, 0.8]
   ];
   fingerOffsets.forEach(([fx, fy, fz, rx, ry, rz]) => {
     const finger = new THREE.Mesh(fingerGeo, matGlove);
     finger.position.set(fx, fy, fz);
     finger.rotation.set(rx, ry, rz);
-    addInkOutline(finger, 1.15);
+    addInkOutline(finger, 1.15, 0x050508);
     watchLowerHinge.add(finger);
   });
 
-  // Setup Camera
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
 
   /**
-   * Animates the camera flight (0 = 3rd-person standing view, 1 = over-the-shoulder watch close-up).
+   * Camera dive from Front Black-and-White Persona Man (p=0) -> Over-the-Shoulder Open Watch (p=1).
    */
   const update = (t, openProgress = 0, mouseX = 0, mouseY = 0) => {
     const p = Math.max(0, Math.min(1, openProgress));
     const easeP = 1 - Math.pow(1 - p, 3);
 
-    // Keep back toward +Z camera; slight negative Y rotation turns his left shoulder back toward camera
-    // and places his raised right arm + gear watch cleanly into the center foreground!
     const swayAmt = 1 - easeP * 0.75;
     character.position.y = Math.sin(t * 2.4) * 0.02 * swayAmt;
+    // Start facing FRONT (Math.PI - 0.28) like Idle -> sweep around to Over-the-Shoulder (-0.42)!
     character.rotation.y = THREE.MathUtils.lerp(
-      Math.sin(t * 1.1) * 0.08 + mouseX * 0.1,
+      Math.PI - 0.28 + Math.sin(t * 1.1) * 0.05,
       -0.42 + mouseX * 0.025,
       easeP
     );
 
-    packGroup.position.y = THREE.MathUtils.lerp(0.28, 0.12, easeP) + Math.sin(t * 3.1) * 0.014;
     leftArmPivot.rotation.z = Math.sin(t * 2.4) * 0.04;
 
-    // Right arm lifts watch cleanly up into dead center foreground
-    rightArmPivot.rotation.x = THREE.MathUtils.lerp(-0.22, -1.52, easeP);
-    rightArmPivot.rotation.z = THREE.MathUtils.lerp(0.28, 0.18, easeP);
-    rightArmPivot.rotation.y = THREE.MathUtils.lerp(-0.1, 0.36, easeP);
+    rightArmPivot.rotation.x = THREE.MathUtils.lerp(-0.55, -1.52, easeP);
+    rightArmPivot.rotation.z = THREE.MathUtils.lerp(0.42, 0.18, easeP);
+    rightArmPivot.rotation.y = THREE.MathUtils.lerp(-0.2, 0.36, easeP);
 
-    // Wrist faces dial cleanly toward camera
-    watchHandPivot.rotation.x = THREE.MathUtils.lerp(0.1, 1.25, easeP);
+    watchHandPivot.rotation.x = THREE.MathUtils.lerp(0.2, 1.25, easeP);
     watchHandPivot.rotation.y = THREE.MathUtils.lerp(-0.15, -0.32 + mouseX * 0.05, easeP);
     watchHandPivot.rotation.z = THREE.MathUtils.lerp(0, 0.12 + mouseY * 0.04, easeP);
 
-    // Crisp scale so both hinged discs & gloved fingers fit completely inside the frame
-    watchRoot.scale.setScalar(THREE.MathUtils.lerp(1.15, 1.05, easeP));
+    watchRoot.scale.setScalar(THREE.MathUtils.lerp(1.18, 1.05, easeP));
+    watchLowerHinge.rotation.x = THREE.MathUtils.lerp(-0.9, -1.02, easeP);
 
-    // Hinged lid: folded closed when idle -> flipped OPEN downward toward camera!
-    watchLowerHinge.rotation.x = THREE.MathUtils.lerp(Math.PI - 0.12, -1.02, easeP);
-
-    // Sync purple clock glow
     const watchWorldPos = new THREE.Vector3();
     watchUpperDial.getWorldPosition(watchWorldPos);
     watchGlowLight.position.copy(watchWorldPos).add(new THREE.Vector3(0, 0, 0.45));
-    watchGlowLight.intensity = THREE.MathUtils.lerp(1.0, 3.2, easeP);
+    watchGlowLight.intensity = THREE.MathUtils.lerp(1.2, 3.2, easeP);
 
-    // Live wall clock + transition fast-spin
     const now = new Date();
     const secs = now.getSeconds() + now.getMilliseconds() / 1000;
     const mins = now.getMinutes() + secs / 60;
@@ -444,61 +492,58 @@ export function createPhantomChronoScene() {
     minHandPivot.rotation.z = -(mins / 60) * Math.PI * 2 - spinBoost * 0.3;
     hourHandPivot.rotation.z = -(hrs / 12) * Math.PI * 2;
 
-    // Camera Flight:
-    // End (p=1): Pans lookEnd.x right -> moves hood cleanly to left (0..34%) and centers the open watch at ~38-53% X!
-    const camPosStart = new THREE.Vector3(0.36, 1.28, 3.05);
-    const camPosEnd = new THREE.Vector3(-0.46, 1.62, 1.72);
+    const camPosStart = new THREE.Vector3(0.28, 1.26, 2.75);
+    const camPosEnd = new THREE.Vector3(-0.46, 1.64, 1.66);
     camera.position.lerpVectors(camPosStart, camPosEnd, easeP);
 
-    const lookStart = new THREE.Vector3(0.06, 1.0, 0.0);
-    const lookEnd = new THREE.Vector3(0.76, 1.23, -0.35);
+    const lookStart = new THREE.Vector3(0.0, 0.98, 0.0);
+    const lookEnd = new THREE.Vector3(0.86, 1.25, -0.35);
     const lookTarget = new THREE.Vector3().lerpVectors(lookStart, lookEnd, easeP);
 
     lookTarget.x += mouseX * 0.02 * easeP;
     lookTarget.y -= mouseY * 0.02 * easeP;
     camera.lookAt(lookTarget);
 
-    // Dutch camera roll matching the slanted Persona 5 over-the-shoulder shot
     camera.rotation.z += THREE.MathUtils.lerp(0, -0.15, easeP);
   };
 
   /**
-   * Idle main-screen widget pose: full upper/lower character + clearly outstretched ticking gear watch!
+   * Idle Main-Screen Pose: Black & White Persona Man facing front-3/4 cleanly holding the animated gear watch!
    */
   const updateIdleWidget = (t, isHovered = false) => {
     const hoverLift = isHovered ? 1 : 0;
 
     character.position.y = Math.sin(t * 2.5) * 0.022 + hoverLift * 0.03;
-    // Dynamic 3/4 view showing hood stitches, purple creature pack, and openable gear stopwatch cleanly out to the right!
-    character.rotation.y = 0.62 + Math.sin(t * 1.3) * 0.07 + (isHovered ? 0.14 : 0);
+    // Rotate 165deg so the -Z Joker face, halftone bangs, & high upturned collar face the viewer cleanly!
+    character.rotation.y = Math.PI - 0.32 + Math.sin(t * 1.2) * 0.06 + (isHovered ? 0.1 : 0);
 
-    packGroup.position.y = 0.34 + Math.sin(t * 3.1) * 0.018;
     leftArmPivot.rotation.z = Math.sin(t * 2.5) * 0.05;
 
-    // Hold stopwatch out cleanly to his side/front so its cog silhouette & purple dial catch the user's eye!
-    rightArmPivot.rotation.x = THREE.MathUtils.lerp(-0.45, -0.88, hoverLift);
-    rightArmPivot.rotation.z = THREE.MathUtils.lerp(0.45, 0.6, hoverLift) + Math.sin(t * 2.5) * 0.04;
+    // Hold stopwatch out cleanly on his right arm (left side of screen silhouette, unobstructed!)
+    rightArmPivot.rotation.x = THREE.MathUtils.lerp(-0.52, -0.95, hoverLift);
+    rightArmPivot.rotation.z = THREE.MathUtils.lerp(0.48, 0.62, hoverLift) + Math.sin(t * 2.5) * 0.04;
     rightArmPivot.rotation.y = -0.35;
 
+    // Angle watch face slightly toward camera so cog ring + purple dial shine!
     watchHandPivot.rotation.x = 0.25;
-    watchHandPivot.rotation.y = -0.25;
+    watchHandPivot.rotation.y = Math.PI - 0.45;
     watchHandPivot.rotation.z = Math.sin(t * 3) * 0.06;
 
-    // Slightly cracked open on hover to tease the purple clock!
-    watchLowerHinge.rotation.x = isHovered ? -0.95 : -2.25;
+    watchRoot.scale.setScalar(1.22);
+    watchLowerHinge.rotation.x = isHovered ? -0.95 : -1.85;
 
     const watchWorldPos = new THREE.Vector3();
     watchUpperDial.getWorldPosition(watchWorldPos);
     watchGlowLight.position.copy(watchWorldPos).add(new THREE.Vector3(0, 0, 0.35));
-    watchGlowLight.intensity = isHovered ? 3.5 : 1.7;
+    watchGlowLight.intensity = isHovered ? 3.4 : 1.8;
 
     const now = new Date();
     const secs = now.getSeconds() + now.getMilliseconds() / 1000;
     secHandPivot.rotation.z = -(secs / 60) * Math.PI * 2;
     minHandPivot.rotation.z = -(now.getMinutes() / 60) * Math.PI * 2;
 
-    camera.position.set(0.32, 1.24, 2.55);
-    camera.lookAt(0.08, 0.94, 0.0);
+    camera.position.set(0.22, 1.24, 2.55);
+    camera.lookAt(-0.04, 0.96, 0.0);
   };
 
   return {
@@ -508,6 +553,7 @@ export function createPhantomChronoScene() {
     updateIdleWidget,
     dispose: () => {
       gradientMap.dispose();
+      halftoneTex.dispose();
       dialTexture.dispose();
       scene.traverse((obj) => {
         if (obj.geometry) obj.geometry.dispose();

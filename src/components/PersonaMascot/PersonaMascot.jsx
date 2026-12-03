@@ -8,12 +8,18 @@ import './PersonaMascot.css';
 
 const DIALOGUES = [
   'Press me to dive into the Chrono Pocket Watch!',
-  'Take your time... or the atomic blast hits Tokyo!',
-  'Need focus or a break? Open the Gear Watch!',
+  'Take your time... open the Chrono Watch to enter your Missions!',
+  'Need focus, missions, or a break? Click the Chrono Watch!',
   'Click me to zoom over my shoulder into the Chrono Menu!'
 ];
 
-const PersonaMascot = ({ recentEvent, onTriggerRoar, onOpenPocketWatch }) => {
+const PersonaMascot = ({
+  recentEvent,
+  onTriggerRoar,
+  onOpenPocketWatch,
+  isCenteredStage = true,
+  isHidden = false
+}) => {
   const canvasMountRef = useRef(null);
   const hoveredRef = useRef(false);
 
@@ -40,13 +46,13 @@ const PersonaMascot = ({ recentEvent, onTriggerRoar, onOpenPocketWatch }) => {
     }
   }, [recentEvent]);
 
-  // Mount live animated 3D Character holding the gear stopwatch in idle state
+  // Mount live animated 3D Character holding the gear stopwatch with ResizeObserver
   useEffect(() => {
     const container = canvasMountRef.current;
     if (!container) return;
 
-    const width = container.clientWidth || 220;
-    const height = container.clientHeight || 260;
+    const width = container.clientWidth || 300;
+    const height = container.clientHeight || 360;
 
     const renderer = new THREE.WebGLRenderer({
       alpha: true,
@@ -54,7 +60,7 @@ const PersonaMascot = ({ recentEvent, onTriggerRoar, onOpenPocketWatch }) => {
       powerPreference: 'high-performance'
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
@@ -62,6 +68,17 @@ const PersonaMascot = ({ recentEvent, onTriggerRoar, onOpenPocketWatch }) => {
     const chrono = createPhantomChronoScene();
     chrono.camera.aspect = width / height;
     chrono.camera.updateProjectionMatrix();
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const w = Math.max(120, Math.round(entry.contentRect.width));
+        const h = Math.max(120, Math.round(entry.contentRect.height));
+        chrono.camera.aspect = w / h;
+        chrono.camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+    });
+    resizeObserver.observe(container);
 
     let rafId = 0;
     const startTime = performance.now();
@@ -77,6 +94,7 @@ const PersonaMascot = ({ recentEvent, onTriggerRoar, onOpenPocketWatch }) => {
 
     return () => {
       cancelAnimationFrame(rafId);
+      resizeObserver.disconnect();
       chrono.dispose();
       renderer.dispose();
     };
@@ -114,7 +132,9 @@ const PersonaMascot = ({ recentEvent, onTriggerRoar, onOpenPocketWatch }) => {
         )}
       </AnimatePresence>
 
-      <div className="persona-mascot-container">
+      <div
+        className={`persona-mascot-container ${isCenteredStage ? 'is-centered' : 'is-corner'} ${isHidden ? 'is-hidden' : ''}`}
+      >
         {/* Live 3D Cel-Shaded Character holding the Animated Gear Stopwatch */}
         <motion.div
           className={`persona-3d-stage ${isHovered ? 'is-hovered' : ''}`}
@@ -140,7 +160,7 @@ const PersonaMascot = ({ recentEvent, onTriggerRoar, onOpenPocketWatch }) => {
           {/* Floating Animated Watch Callout Tag */}
           <div className="mascot-action-pill">
             <Clock size={12} className="mascot-pill-spin" />
-            <span>CHRONO WATCH</span>
+            <span>{isCenteredStage ? 'PRESS CHRONO WATCH' : 'CHRONO WATCH'}</span>
           </div>
 
           {/* Optional Roar Trigger Button */}

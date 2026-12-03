@@ -15,11 +15,14 @@ import {
   CloudRain,
   Volume2,
   VolumeX,
-  X
+  X,
+  CheckSquare
 } from 'lucide-react';
 import './BottomCommandDock.css';
 
 const BottomCommandDock = ({
+  onOpenTasks,
+  isTasksOpen = false,
   onOpenPomodoro,
   onOpenConfidants,
   onOpenStats,
@@ -159,6 +162,20 @@ const BottomCommandDock = ({
 
       {/* Main Bottom Command Dock Ribbon */}
       <div className="bottom-dock-ribbon">
+        {/* 0. Tasks / Missions Toggle */}
+        <button
+          type="button"
+          className={`dock-action-pill ${isTasksOpen ? 'active-radio' : ''}`}
+          onClick={() => {
+            sounds.playClick();
+            if (onOpenTasks) onOpenTasks();
+          }}
+          title="Open or Close Daily Missions To-Do List"
+        >
+          <CheckSquare size={16} />
+          <span>TASKS</span>
+        </button>
+
         {/* 1. Lo-Fi Radio Button */}
         <button
           type="button"

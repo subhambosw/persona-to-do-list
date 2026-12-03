@@ -6,6 +6,12 @@
   z-index: 950;
   overflow: hidden;
   user-select: none;
+  background: radial-gradient(circle at 46% 52%, #b91c1c 0%, #8f1018 55%, #5c060c 100%);
+  transition: opacity 0.25s ease;
+}
+
+.chrono-dive-overlay.is-exiting {
+  background: transparent;
 }
 
 /* 1. Diagonal Crimson Halftone Wipe Backdrop (matches video pause sweep!) */

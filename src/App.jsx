@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import dayjs from 'dayjs';
 import { AnimatePresence, motion } from 'framer-motion';
 import DateDisplay from './components/DateDisplay/DateDisplay.jsx';
-import DaysUntilBanner from './components/DaysUntilBanner/DaysUntilBanner.jsx';
 import TaskList, { loadFromStorage, saveToStorage } from './components/TaskList/TaskList.jsx';
 import WeeklyDisplay from './components/WeeklyDisplay/WeeklyDisplay.jsx';
 import TakeYourTime from './components/TakeYourTime/TakeYourTime.jsx';
@@ -27,14 +26,15 @@ import './index.css';
 function App() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [isWeek, setIsWeek] = useState(false);
-  const [availableTasks, setAvailableTasks] = useState([]);
+  const [availableTasks, setAvailableTasks] = useState(() => loadFromStorage());
   const [isFiringBeam, setIsFiringBeam] = useState(false);
   const [recentTaskEvent, setRecentTaskEvent] = useState(null);
   const [isTremorActive, setIsTremorActive] = useState(false);
   const [activeReminderTask, setActiveReminderTask] = useState(null);
   const [isBoredomOpen, setIsBoredomOpen] = useState(false);
 
-  // New P5 × Shin Godzilla Tactical Features
+  // App opens centered on the Chrono Watch Character; selecting TASKS opens the TaskList workspace
+  const [isTasksOpen, setIsTasksOpen] = useState(false);
   const [isPocketWatchOpen, setIsPocketWatchOpen] = useState(false);
   const [isPomodoroOpen, setIsPomodoroOpen] = useState(false);
   const [isConfidantsOpen, setIsConfidantsOpen] = useState(false);
@@ -200,17 +200,6 @@ function App() {
         )}
       </AnimatePresence>
 
-      {/* Top Right: Persona 5 DAYS UNTIL UI */}
-      <AnimatePresence>
-        {!isWeek && (
-          <DaysUntilBanner
-            currentDate={currentDate}
-            availableTasks={availableTasks}
-            isCalendarOpen={isWeek}
-          />
-        )}
-      </AnimatePresence>
-
       {/* Top Left: Persona 5 Date & Time Calendar Widget */}
       <AnimatePresence mode="wait">
         {isWeek ? (
@@ -239,16 +228,30 @@ function App() {
         )}
       </AnimatePresence>
 
-      {/* Center: Shin Godzilla × Persona 5 Task List */}
-      <TaskList
-        currentDate={currentDate}
-        onTasksChange={setAvailableTasks}
-        onTaskEvent={handleTaskEvent}
-      />
+      {/* Center: Shin Godzilla × Persona 5 Task List (toggled from Watch Menu or Dock) */}
+      <AnimatePresence>
+        {isTasksOpen && (
+          <motion.div
+            initial={{ scale: 0.92, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.92, opacity: 0 }}
+            transition={{ duration: 0.25 }}
+          >
+            <TaskList
+              currentDate={currentDate}
+              onTasksChange={setAvailableTasks}
+              onTaskEvent={handleTaskEvent}
+              onClose={() => setIsTasksOpen(false)}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {/* Bottom Left: Interactive Persona Mascot (Joker) with animated stopwatch & Chrono dive */}
+      {/* Center Hero / Corner Interactive 3D Chrono Mascot */}
       <PersonaMascot
         recentEvent={recentTaskEvent}
+        isCenteredStage={!isTasksOpen}
+        isHidden={isPocketWatchOpen}
         onOpenPocketWatch={() => setIsPocketWatchOpen(true)}
         onTriggerRoar={() => {
           setIsTremorActive(true);
@@ -262,6 +265,8 @@ function App() {
 
       {/* ⚡ Tactical Bottom Command Dock & Lo-Fi Cassette Radio */}
       <BottomCommandDock
+        onOpenTasks={() => setIsTasksOpen((prev) => !prev)}
+        isTasksOpen={isTasksOpen}
         onOpenPomodoro={() => setIsPomodoroOpen(true)}
         onOpenConfidants={() => setIsConfidantsOpen(true)}
         onOpenStats={() => setIsStatsOpen(true)}
@@ -311,6 +316,7 @@ function App() {
       <PocketWatchMenu
         isOpen={isPocketWatchOpen}
         onClose={() => setIsPocketWatchOpen(false)}
+        onOpenTasks={() => setIsTasksOpen(true)}
         onOpenPomodoro={() => setIsPomodoroOpen(true)}
         onOpenBoredom={() => setIsBoredomOpen(true)}
         onToggleRadio={() => {
@@ -319,7 +325,6 @@ function App() {
         }}
         onOpenConfidants={() => setIsConfidantsOpen(true)}
         onOpenEvolution={() => setIsEvolutionOpen(true)}
-        onOpenStats={() => setIsStatsOpen(true)}
       />
     </div>
   );

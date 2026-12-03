@@ -6,7 +6,7 @@ import { sounds } from '../../utils/audio.js';
 import { reminderManager } from '../../utils/reminderManager.js';
 import { savePriorityTarget, loadPriorityTarget, isTaskTimeNear } from '../DaysUntilBanner/DaysUntilBanner.jsx';
 import { asset } from '../../utils/assets.js';
-import { Star, Bell, Clock } from 'lucide-react';
+import { Star, Bell, Clock, X } from 'lucide-react';
 import './TaskList.css';
 
 export const STORAGE_KEY = 'taskList_data';
@@ -79,7 +79,7 @@ export const saveToStorage = (list) => {
   window.dispatchEvent(new Event('taskListUpdated'));
 };
 
-const TaskList = ({ currentDate, onTasksChange, onTaskEvent }) => {
+const TaskList = ({ currentDate, onTasksChange, onTaskEvent, onClose }) => {
   const [newTask, setNewTask] = useState('');
   const [newReminderTime, setNewReminderTime] = useState('');
   const [tasksForDate, setTasksForDate] = useState([]);
@@ -268,8 +268,36 @@ const TaskList = ({ currentDate, onTasksChange, onTaskEvent }) => {
             <span>TAKE YOUR TIME</span>
             <span style={{ fontSize: '1rem', color: '#e879f9' }}>// TASKS</span>
           </h2>
-          <div className="date-indicator-badge">
-            {dayjs(currentDate).format('ddd, MMM DD')}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <div className="date-indicator-badge">
+              {dayjs(currentDate).format('ddd, MMM DD')}
+            </div>
+            {onClose && (
+              <button
+                type="button"
+                onClick={() => {
+                  sounds.playClick();
+                  onClose();
+                }}
+                title="Back to Chrono Character Hub"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  background: '#000000',
+                  color: '#ffe600',
+                  border: '2px solid #fc1600',
+                  padding: '4px 10px',
+                  cursor: 'pointer',
+                  fontFamily: "'Bebas Neue', sans-serif",
+                  fontSize: '0.9rem',
+                  letterSpacing: '0.08em'
+                }}
+              >
+                <X size={14} />
+                <span>CHRONO</span>
+              </button>
+            )}
           </div>
         </div>
 

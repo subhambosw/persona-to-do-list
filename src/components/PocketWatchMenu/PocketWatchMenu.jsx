@@ -3,65 +3,65 @@ import * as THREE from 'three';
 import { motion, AnimatePresence } from 'framer-motion';
 import { sounds } from '../../utils/audio.js';
 import { createPhantomChronoScene } from './ChronoCharacter3D.js';
-import { X, Clock, ShieldAlert, Gamepad2, Radio, Users, Flame, BarChart3 } from 'lucide-react';
+import { X, Clock, ShieldAlert, Gamepad2, Radio, Users, Flame, CheckSquare } from 'lucide-react';
 import './PocketWatchMenu.css';
 
 const MENU_ITEMS = [
   {
-    id: 'infiltrate',
-    label: 'INFILTRATE',
-    sub: 'PALACE POMODORO',
-    icon: ShieldAlert,
+    id: 'tasks',
+    label: 'TASKS',
+    sub: 'DAILY MISSIONS // TO-DO',
+    icon: CheckSquare,
     angle: -20,
     offsetY: -148,
     offsetX: -12,
     pointerAngle: -32
   },
   {
-    id: 'boredom',
-    label: 'BOREDOM',
-    sub: 'SHIN DINO RUNNER',
-    icon: Gamepad2,
+    id: 'infiltrate',
+    label: 'INFILTRATE',
+    sub: 'PALACE POMODORO',
+    icon: ShieldAlert,
     angle: -11,
     offsetY: -86,
     offsetX: 12,
     pointerAngle: -16
   },
   {
-    id: 'radio',
-    label: 'LO-FI RADIO',
-    sub: 'BENEATH THE MASK',
-    icon: Radio,
+    id: 'boredom',
+    label: 'BOREDOM',
+    sub: 'SHIN DINO RUNNER',
+    icon: Gamepad2,
     angle: -2,
     offsetY: -18,
     offsetX: 28,
     pointerAngle: -2
   },
   {
-    id: 'confidants',
-    label: 'CONFIDANTS',
-    sub: 'PHANTOM ALLIES',
-    icon: Users,
+    id: 'radio',
+    label: 'LO-FI RADIO',
+    sub: 'BENEATH THE MASK',
+    icon: Radio,
     angle: 8,
     offsetY: 50,
     offsetX: 20,
     pointerAngle: 14
   },
   {
-    id: 'evolution',
-    label: 'EVOLUTION',
-    sub: 'GODZILLA STREAK',
-    icon: Flame,
+    id: 'confidants',
+    label: 'CONFIDANTS',
+    sub: 'PHANTOM ALLIES',
+    icon: Users,
     angle: 17,
     offsetY: 118,
     offsetX: 2,
     pointerAngle: 28
   },
   {
-    id: 'stats',
-    label: 'STATS',
-    sub: 'THIEF RADAR',
-    icon: BarChart3,
+    id: 'evolution',
+    label: 'EVOLUTION',
+    sub: 'GODZILLA STREAK',
+    icon: Flame,
     angle: 26,
     offsetY: 184,
     offsetX: -18,
@@ -102,12 +102,12 @@ const RansomWord = ({ word, isHovered }) => {
 const PocketWatchMenu = ({
   isOpen,
   onClose,
+  onOpenTasks,
   onOpenPomodoro,
   onOpenBoredom,
   onToggleRadio,
   onOpenConfidants,
-  onOpenEvolution,
-  onOpenStats
+  onOpenEvolution
 }) => {
   const mountRef = useRef(null);
   const progressRef = useRef(0);
@@ -115,7 +115,7 @@ const PocketWatchMenu = ({
   const mouseRef = useRef({ x: 0, y: 0 });
   const closingTimerRef = useRef(null);
 
-  const [hoveredId, setHoveredId] = useState('radio');
+  const [hoveredId, setHoveredId] = useState('tasks');
   const [menuVisible, setMenuVisible] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
 
@@ -166,23 +166,23 @@ const PocketWatchMenu = ({
   const triggerAction = useCallback(
     (id) => {
       const actionMap = {
+        tasks: onOpenTasks,
         infiltrate: onOpenPomodoro,
         boredom: onOpenBoredom,
         radio: onToggleRadio,
         confidants: onOpenConfidants,
-        evolution: onOpenEvolution,
-        stats: onOpenStats
+        evolution: onOpenEvolution
       };
       handleCloseSequence(actionMap[id]);
     },
     [
       handleCloseSequence,
+      onOpenTasks,
       onOpenPomodoro,
       onOpenBoredom,
       onToggleRadio,
       onOpenConfidants,
-      onOpenEvolution,
-      onOpenStats
+      onOpenEvolution
     ]
   );
 
@@ -276,7 +276,7 @@ const PocketWatchMenu = ({
 
   if (!isOpen) return null;
 
-  const activeItem = MENU_ITEMS.find((m) => m.id === hoveredId) || MENU_ITEMS[2];
+  const activeItem = MENU_ITEMS.find((m) => m.id === hoveredId) || MENU_ITEMS[0];
 
   return (
     <div className={`chrono-dive-overlay ${isExiting ? 'is-exiting' : ''}`}>

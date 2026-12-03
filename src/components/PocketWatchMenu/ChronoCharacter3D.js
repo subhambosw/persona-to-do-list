@@ -57,35 +57,35 @@ function createWatchDialTexture() {
   canvas.height = 512;
   const ctx = canvas.getContext('2d');
 
-  const grad = ctx.createRadialGradient(256, 256, 12, 256, 256, 256);
-  grad.addColorStop(0, '#9333ea');
-  grad.addColorStop(0.45, '#5b21b6');
-  grad.addColorStop(0.85, '#2e1065');
-  grad.addColorStop(1, '#120329');
+  // Deep saturated royal indigo/ultraviolet dial matching video reference
+  const grad = ctx.createRadialGradient(256, 256, 10, 256, 256, 256);
+  grad.addColorStop(0, '#3b079c');
+  grad.addColorStop(0.55, '#27037a');
+  grad.addColorStop(1, '#120042');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 512);
 
-  ctx.strokeStyle = 'rgba(216, 180, 254, 0.28)';
+  // Subtle recessed inner bevel rings
+  ctx.strokeStyle = 'rgba(139, 92, 246, 0.32)';
   ctx.lineWidth = 4;
-  for (let r = 60; r <= 195; r += 45) {
-    ctx.beginPath();
-    ctx.arc(256, 256, r, 0, Math.PI * 1.45);
-    ctx.stroke();
-  }
-
-  ctx.strokeStyle = '#e9d5ff';
-  ctx.lineWidth = 7;
   ctx.beginPath();
-  ctx.arc(256, 256, 214, 0, Math.PI * 2);
+  ctx.arc(256, 256, 170, 0, Math.PI * 2);
   ctx.stroke();
 
+  ctx.strokeStyle = 'rgba(167, 139, 250, 0.22)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(256, 256, 212, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Subtle dark/violet ticks around rim
   ctx.save();
   ctx.translate(256, 256);
   for (let i = 0; i < 12; i++) {
     ctx.save();
     ctx.rotate((i * Math.PI) / 6);
-    ctx.fillStyle = i % 3 === 0 ? '#fae8ff' : '#c4b5fd';
-    ctx.fillRect(-6, -204, 12, i % 3 === 0 ? 34 : 20);
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(196, 181, 253, 0.65)' : 'rgba(139, 92, 246, 0.45)';
+    ctx.fillRect(-4, -205, 8, i % 3 === 0 ? 22 : 12);
     ctx.restore();
   }
   ctx.restore();
@@ -139,9 +139,10 @@ export function createPhantomChronoScene() {
   const matPorcelain = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
   const matGlove = new THREE.MeshToonMaterial({ color: 0xf8fafc, gradientMap });
   const matVestDark = new THREE.MeshBasicMaterial({ color: 0x181822 });
-  const matWatchMetal = new THREE.MeshToonMaterial({ color: 0x2b2b40, gradientMap });
-  const matWatchGear = new THREE.MeshToonMaterial({ color: 0x1a1a2b, gradientMap });
-  const matMirrorPlate = new THREE.MeshToonMaterial({ color: 0xd4d4d8, gradientMap });
+  const matWatchMetal = new THREE.MeshToonMaterial({ color: 0x3b3d4a, gradientMap });
+  const matWatchGear = new THREE.MeshToonMaterial({ color: 0x1e202c, gradientMap });
+  const matWatchAccentRed = new THREE.MeshBasicMaterial({ color: 0x991b1b });
+  const matMirrorPlate = new THREE.MeshToonMaterial({ color: 0x9ca3af, gradientMap });
 
   const character = new THREE.Group();
   scene.add(character);
@@ -341,21 +342,22 @@ export function createPhantomChronoScene() {
   watchHandPivot.position.set(0.13, -0.45, -0.07);
   rightArmPivot.add(watchHandPivot);
 
-  const createGearRimDisc = (radius, depth, teethCount, frontMat, backMat = matWatchGear) => {
+  const createGearRimDisc = (radius, depth, teethCount, frontMat, backMat = matWatchGear, hasSideLugs = false) => {
     const gearGroup = new THREE.Group();
 
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, depth, 22), matWatchMetal);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, depth, 24), matWatchMetal);
     body.rotation.x = Math.PI / 2;
-    addInkOutline(body, 1.07, 0x050508);
+    addInkOutline(body, 1.065, 0x050508);
     gearGroup.add(body);
 
-    const toothGeo = new THREE.BoxGeometry(0.036, 0.046, depth * 0.9);
+    // 12 Chunky radial cog teeth matching the video's thick mechanical gear rim
+    const toothGeo = new THREE.BoxGeometry(0.044, 0.056, depth * 0.94);
     for (let i = 0; i < teethCount; i++) {
       const angle = (i / teethCount) * Math.PI * 2;
       const tooth = new THREE.Mesh(toothGeo, matWatchGear);
       tooth.position.set(
-        Math.cos(angle) * (radius + 0.015),
-        Math.sin(angle) * (radius + 0.015),
+        Math.cos(angle) * (radius + 0.016),
+        Math.sin(angle) * (radius + 0.016),
         0
       );
       tooth.rotation.z = angle;
@@ -363,7 +365,21 @@ export function createPhantomChronoScene() {
       gearGroup.add(tooth);
     }
 
-    const plateGeo = new THREE.CircleGeometry(radius * 0.78, 24);
+    // Side red/metallic latch lugs matching upper dial in video reference
+    if (hasSideLugs) {
+      const lugGeo = new THREE.BoxGeometry(0.025, 0.07, depth * 1.15);
+      const lugL = new THREE.Mesh(lugGeo, matWatchAccentRed);
+      lugL.position.set(-(radius + 0.025), 0, 0);
+      addInkOutline(lugL, 1.15, 0x050508);
+      gearGroup.add(lugL);
+
+      const lugR = new THREE.Mesh(lugGeo, matWatchAccentRed);
+      lugR.position.set(radius + 0.025, 0, 0);
+      addInkOutline(lugR, 1.15, 0x050508);
+      gearGroup.add(lugR);
+    }
+
+    const plateGeo = new THREE.CircleGeometry(radius * 0.76, 24);
     const frontPlate = new THREE.Mesh(plateGeo, frontMat);
     frontPlate.position.set(0, 0, depth * 0.52);
     gearGroup.add(frontPlate);
@@ -376,7 +392,7 @@ export function createPhantomChronoScene() {
     return gearGroup;
   };
 
-  // -------- WATCH ASSEMBLY --------
+  // -------- WATCH ASSEMBLY (Upper Purple Gear Dial + Tilted Grey Mirror Lid in Gloved Fingers) --------
   const watchRoot = new THREE.Group();
   watchRoot.position.set(0, 0.06, -0.02);
   watchHandPivot.add(watchRoot);
@@ -384,36 +400,37 @@ export function createPhantomChronoScene() {
   const dialTexture = createWatchDialTexture();
   const matDialGlow = new THREE.MeshBasicMaterial({ map: dialTexture });
 
-  const watchUpperDial = createGearRimDisc(0.135, 0.032, 14, matDialGlow);
-  watchUpperDial.position.set(0, 0.14, 0);
+  const watchUpperDial = createGearRimDisc(0.132, 0.038, 12, matDialGlow, matWatchGear, true);
+  watchUpperDial.position.set(0, 0.135, 0);
   watchRoot.add(watchUpperDial);
 
-  const crownRing = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.007, 8, 16), matWatchGear);
-  crownRing.position.set(0, 0.30, 0);
+  const crownRing = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.007, 8, 16), matWatchGear);
+  crownRing.position.set(0, 0.295, 0);
   watchRoot.add(crownRing);
 
   const handsPivot = new THREE.Group();
-  handsPivot.position.set(0, 0.14, 0.022);
+  handsPivot.position.set(0, 0.135, 0.024);
   watchRoot.add(handsPivot);
 
+  // Sleek dark obsidian clock hands matching the video dial
   const hourHandPivot = new THREE.Group();
-  const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.06, 0.008), matJetBlack);
-  hourHand.position.set(0, 0.026, 0);
+  const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.056, 0.006), matJetBlack);
+  hourHand.position.set(0, 0.025, 0);
   hourHandPivot.add(hourHand);
   handsPivot.add(hourHandPivot);
 
   const minHandPivot = new THREE.Group();
-  const minHand = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.088, 0.008), matJetBlack);
-  minHand.position.set(0, 0.04, 0.002);
+  const minHand = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.082, 0.006), matJetBlack);
+  minHand.position.set(0, 0.038, 0.002);
   minHandPivot.add(minHand);
   handsPivot.add(minHandPivot);
 
   const secHandPivot = new THREE.Group();
   const secHand = new THREE.Mesh(
-    new THREE.BoxGeometry(0.006, 0.095, 0.008),
-    new THREE.MeshBasicMaterial({ color: 0xffe600 })
+    new THREE.BoxGeometry(0.005, 0.088, 0.006),
+    new THREE.MeshBasicMaterial({ color: 0xa78bfa })
   );
-  secHand.position.set(0, 0.042, 0.004);
+  secHand.position.set(0, 0.04, 0.004);
   secHandPivot.add(secHand);
   handsPivot.add(secHandPivot);
 
@@ -421,22 +438,22 @@ export function createPhantomChronoScene() {
   watchLowerHinge.position.set(0, 0, 0);
   watchRoot.add(watchLowerHinge);
 
-  const watchLowerCover = createGearRimDisc(0.14, 0.032, 14, matMirrorPlate);
-  watchLowerCover.position.set(0, -0.145, 0);
+  const watchLowerCover = createGearRimDisc(0.142, 0.038, 12, matMirrorPlate);
+  watchLowerCover.position.set(0, -0.142, 0);
   watchLowerHinge.add(watchLowerCover);
 
-  // White Phantom Glove Fingers cradling the open gear pocket watch!
-  const glovePalm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.10, 0.11), matGlove);
-  glovePalm.position.set(0, -0.16, -0.06);
+  // White Phantom Glove Fingers cradling underneath and gripping the outer cog teeth of the tilted grey disc!
+  const glovePalm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.11), matGlove);
+  glovePalm.position.set(0, -0.15, -0.055);
   addInkOutline(glovePalm, 1.12, 0x050508);
   watchLowerHinge.add(glovePalm);
 
-  const fingerGeo = new THREE.CapsuleGeometry(0.022, 0.065, 4, 6);
+  const fingerGeo = new THREE.CapsuleGeometry(0.021, 0.058, 4, 6);
   const fingerOffsets = [
-    [-0.135, -0.11, 0.015, 0.25, 0, -0.75],
-    [-0.145, -0.17, 0.01, 0.15, 0, -1.1],
-    [-0.11, -0.23, 0.01, 0.1, 0, -0.8],
-    [0.14, -0.12, 0.015, 0.2, 0, 0.8]
+    [-0.145, -0.095, 0.015, 0.28, 0, -0.82],
+    [-0.155, -0.16, 0.012, 0.18, 0, -1.08],
+    [-0.12, -0.225, 0.012, 0.12, 0, -0.82],
+    [0.148, -0.11, 0.018, 0.25, 0, 0.85]
   ];
   fingerOffsets.forEach(([fx, fy, fz, rx, ry, rz]) => {
     const finger = new THREE.Mesh(fingerGeo, matGlove);
@@ -446,10 +463,10 @@ export function createPhantomChronoScene() {
     watchLowerHinge.add(finger);
   });
 
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 50);
 
   /**
-   * Camera dive from Front Black-and-White Persona Man (p=0) -> Over-the-Shoulder Open Watch (p=1).
+   * Tight Dutch-tilted over-the-shoulder camera dive matching reference video framing!
    */
   const update = (t, openProgress = 0, mouseX = 0, mouseY = 0) => {
     const p = Math.max(0, Math.min(1, openProgress));
@@ -457,30 +474,32 @@ export function createPhantomChronoScene() {
 
     const swayAmt = 1 - easeP * 0.75;
     character.position.y = Math.sin(t * 2.4) * 0.02 * swayAmt;
-    // Start facing FRONT (Math.PI - 0.28) like Idle -> sweep around to Over-the-Shoulder (-0.42)!
+    // Start facing FRONT -> turn cleanly over left shoulder into tight close-up
     character.rotation.y = THREE.MathUtils.lerp(
       Math.PI - 0.28 + Math.sin(t * 1.1) * 0.05,
-      -0.42 + mouseX * 0.025,
+      -0.38 + mouseX * 0.02,
       easeP
     );
 
     leftArmPivot.rotation.z = Math.sin(t * 2.4) * 0.04;
 
-    rightArmPivot.rotation.x = THREE.MathUtils.lerp(-0.55, -1.52, easeP);
-    rightArmPivot.rotation.z = THREE.MathUtils.lerp(0.42, 0.18, easeP);
-    rightArmPivot.rotation.y = THREE.MathUtils.lerp(-0.2, 0.36, easeP);
+    // Right arm lifts watch from hip up into center midground right in front of left shoulder!
+    rightArmPivot.rotation.x = THREE.MathUtils.lerp(-0.55, -1.48, easeP);
+    rightArmPivot.rotation.z = THREE.MathUtils.lerp(0.42, 0.22, easeP);
+    rightArmPivot.rotation.y = THREE.MathUtils.lerp(-0.2, 0.34, easeP);
 
-    watchHandPivot.rotation.x = THREE.MathUtils.lerp(0.2, 1.25, easeP);
-    watchHandPivot.rotation.y = THREE.MathUtils.lerp(-0.15, -0.32 + mouseX * 0.05, easeP);
-    watchHandPivot.rotation.z = THREE.MathUtils.lerp(0, 0.12 + mouseY * 0.04, easeP);
+    watchHandPivot.rotation.x = THREE.MathUtils.lerp(0.2, 1.18, easeP);
+    watchHandPivot.rotation.y = THREE.MathUtils.lerp(-0.15, -0.34 + mouseX * 0.05, easeP);
+    watchHandPivot.rotation.z = THREE.MathUtils.lerp(0, 0.14 + mouseY * 0.04, easeP);
 
-    watchRoot.scale.setScalar(THREE.MathUtils.lerp(1.18, 1.05, easeP));
-    watchLowerHinge.rotation.x = THREE.MathUtils.lerp(-0.9, -1.02, easeP);
+    watchRoot.scale.setScalar(THREE.MathUtils.lerp(1.18, 0.94, easeP));
+    // Lower mirror lid folds OPEN almost horizontally (~102deg) in 3D perspective like video!
+    watchLowerHinge.rotation.x = THREE.MathUtils.lerp(-0.9, -1.78, easeP);
 
     const watchWorldPos = new THREE.Vector3();
     watchUpperDial.getWorldPosition(watchWorldPos);
     watchGlowLight.position.copy(watchWorldPos).add(new THREE.Vector3(0, 0, 0.45));
-    watchGlowLight.intensity = THREE.MathUtils.lerp(1.2, 3.2, easeP);
+    watchGlowLight.intensity = THREE.MathUtils.lerp(1.2, 2.8, easeP);
 
     const now = new Date();
     const secs = now.getSeconds() + now.getMilliseconds() / 1000;
@@ -492,19 +511,21 @@ export function createPhantomChronoScene() {
     minHandPivot.rotation.z = -(mins / 60) * Math.PI * 2 - spinBoost * 0.3;
     hourHandPivot.rotation.z = -(hrs / 12) * Math.PI * 2;
 
+    // Tight over-the-shoulder close-up matching reference video composition + -16deg Dutch roll!
+    // Panning lookEnd.x = 0.88 keeps silhouette in left 0..36% and open gear watch dead-center (~40..56%)!
     const camPosStart = new THREE.Vector3(0.28, 1.26, 2.75);
-    const camPosEnd = new THREE.Vector3(-0.46, 1.64, 1.66);
+    const camPosEnd = new THREE.Vector3(-0.56, 1.54, 1.32);
     camera.position.lerpVectors(camPosStart, camPosEnd, easeP);
 
     const lookStart = new THREE.Vector3(0.0, 0.98, 0.0);
-    const lookEnd = new THREE.Vector3(0.86, 1.25, -0.35);
+    const lookEnd = new THREE.Vector3(0.88, 1.24, -0.35);
     const lookTarget = new THREE.Vector3().lerpVectors(lookStart, lookEnd, easeP);
 
-    lookTarget.x += mouseX * 0.02 * easeP;
-    lookTarget.y -= mouseY * 0.02 * easeP;
+    lookTarget.x += mouseX * 0.018 * easeP;
+    lookTarget.y -= mouseY * 0.018 * easeP;
     camera.lookAt(lookTarget);
 
-    camera.rotation.z += THREE.MathUtils.lerp(0, -0.15, easeP);
+    camera.rotation.z += THREE.MathUtils.lerp(0, -0.28, easeP);
   };
 
   /**

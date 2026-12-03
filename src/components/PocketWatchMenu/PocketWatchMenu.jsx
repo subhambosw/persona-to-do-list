@@ -12,65 +12,65 @@ const MENU_ITEMS = [
     label: 'TASKS',
     sub: 'DAILY MISSIONS // TO-DO',
     icon: CheckSquare,
-    angle: -20,
-    offsetY: -148,
-    offsetX: -12,
-    pointerAngle: -32
+    angle: -40,
+    offsetY: -175,
+    offsetX: -52,
+    pointerAngle: -44
   },
   {
     id: 'infiltrate',
     label: 'INFILTRATE',
     sub: 'PALACE POMODORO',
     icon: ShieldAlert,
-    angle: -11,
-    offsetY: -86,
-    offsetX: 12,
-    pointerAngle: -16
+    angle: -23,
+    offsetY: -108,
+    offsetX: -12,
+    pointerAngle: -25
   },
   {
     id: 'boredom',
     label: 'BOREDOM',
     sub: 'SHIN DINO RUNNER',
     icon: Gamepad2,
-    angle: -2,
-    offsetY: -18,
-    offsetX: 28,
-    pointerAngle: -2
+    angle: -7,
+    offsetY: -44,
+    offsetX: 12,
+    pointerAngle: -8
   },
   {
     id: 'radio',
     label: 'LO-FI RADIO',
     sub: 'BENEATH THE MASK',
     icon: Radio,
-    angle: 8,
-    offsetY: 50,
+    angle: 4,
+    offsetY: 28,
     offsetX: 20,
-    pointerAngle: 14
+    pointerAngle: 4
   },
   {
     id: 'confidants',
     label: 'CONFIDANTS',
     sub: 'PHANTOM ALLIES',
     icon: Users,
-    angle: 17,
-    offsetY: 118,
-    offsetX: 2,
-    pointerAngle: 28
+    angle: 22,
+    offsetY: 98,
+    offsetX: 20,
+    pointerAngle: 22
   },
   {
     id: 'evolution',
     label: 'EVOLUTION',
     sub: 'GODZILLA STREAK',
     icon: Flame,
-    angle: 26,
-    offsetY: 184,
-    offsetX: -18,
-    pointerAngle: 41
+    angle: 36,
+    offsetY: 162,
+    offsetX: -10,
+    pointerAngle: 39
   }
 ];
 
 /**
- * Renders individual jagged Persona 5 ransom-note letter tiles (like STATUS / UPGRADES / MUSIC)
+ * Renders individual jagged Persona 5 ransom-note letter tiles
  */
 const RansomWord = ({ word, isHovered }) => {
   return (
@@ -110,22 +110,112 @@ const PocketWatchMenu = ({
   onOpenEvolution
 }) => {
   const mountRef = useRef(null);
+  const rendererRef = useRef(null);
+  const chronoRef = useRef(null);
+
   const progressRef = useRef(0);
   const targetProgressRef = useRef(0);
   const mouseRef = useRef({ x: 0, y: 0 });
   const closingTimerRef = useRef(null);
 
-  const [hoveredId, setHoveredId] = useState('tasks');
+  const [hoveredId, setHoveredId] = useState('radio');
   const [menuVisible, setMenuVisible] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
+
+  // Pre-warm Three.js WebGL context once on mount so opening the watch has ZERO shader lag!
+  useEffect(() => {
+    const container = mountRef.current;
+    if (!container) return;
+
+    const width = container.clientWidth || window.innerWidth;
+    const height = container.clientHeight || window.innerHeight;
+
+    const renderer = new THREE.WebGLRenderer({
+      alpha: true,
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(width, height, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+
+    const chrono = createPhantomChronoScene();
+    chrono.camera.aspect = width / height;
+    chrono.camera.updateProjectionMatrix();
+
+    // Render 1 warmup frame immediately
+    chrono.update(0, 0, 0, 0);
+    renderer.render(chrono.scene, chrono.camera);
+
+    rendererRef.current = renderer;
+    chronoRef.current = chrono;
+
+    const handleResize = () => {
+      if (!mountRef.current || !rendererRef.current || !chronoRef.current) return;
+      const w = mountRef.current.clientWidth || window.innerWidth;
+      const h = mountRef.current.clientHeight || window.innerHeight;
+      chronoRef.current.camera.aspect = w / h;
+      chronoRef.current.camera.updateProjectionMatrix();
+      rendererRef.current.setSize(w, h, false);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      chrono.dispose();
+      renderer.dispose();
+      rendererRef.current = null;
+      chronoRef.current = null;
+    };
+  }, []);
+
+  // Run RAF animation loop strictly when menu is open or animating close
+  useEffect(() => {
+    if (!isOpen && !isExiting) return;
+
+    const handleMouseMove = (e) => {
+      mouseRef.current.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouseRef.current.y = (e.clientY / window.innerHeight) * 2 - 1;
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+
+    let rafId = 0;
+    const startTime = performance.now();
+    let lastTime = startTime;
+
+    const animate = (now) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const elapsed = (now - startTime) / 1000;
+
+      const diff = targetProgressRef.current - progressRef.current;
+      progressRef.current += diff * Math.min(1, dt * 10.0);
+
+      if (chronoRef.current && rendererRef.current) {
+        chronoRef.current.update(elapsed, progressRef.current, mouseRef.current.x, mouseRef.current.y);
+        rendererRef.current.render(chronoRef.current.scene, chronoRef.current.camera);
+      }
+      rafId = requestAnimationFrame(animate);
+    };
+
+    rafId = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('mousemove', handleMouseMove);
+    };
+  }, [isOpen, isExiting]);
 
   useEffect(() => {
     if (isOpen) {
       setIsExiting(false);
+      progressRef.current = 0;
       targetProgressRef.current = 1;
       sounds.playSlash();
-      const clickTimer = setTimeout(() => sounds.playClick(), 180);
-      const showTimer = setTimeout(() => setMenuVisible(true), 240);
+      const clickTimer = setTimeout(() => sounds.playClick(), 160);
+      const showTimer = setTimeout(() => setMenuVisible(true), 220);
       return () => {
         clearTimeout(clickTimer);
         clearTimeout(showTimer);
@@ -148,11 +238,12 @@ const PocketWatchMenu = ({
       if (closingTimerRef.current) clearTimeout(closingTimerRef.current);
       closingTimerRef.current = setTimeout(() => {
         sounds.playSlash();
+        setIsExiting(false);
         onClose();
         if (callbackAfterClose) {
           setTimeout(() => callbackAfterClose(), 40);
         }
-      }, 420);
+      }, 380);
     },
     [isExiting, onClose]
   );
@@ -207,115 +298,50 @@ const PocketWatchMenu = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, hoveredId, menuVisible, handleCloseSequence, triggerAction]);
 
-  useEffect(() => {
-    if (!isOpen || !mountRef.current) return;
-
-    const container = mountRef.current;
-    const width = container.clientWidth || window.innerWidth;
-    const height = container.clientHeight || window.innerHeight;
-
-    const renderer = new THREE.WebGLRenderer({
-      alpha: true,
-      antialias: true,
-      powerPreference: 'high-performance'
-    });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
-
-    const chrono = createPhantomChronoScene();
-    chrono.camera.aspect = width / height;
-    chrono.camera.updateProjectionMatrix();
-
-    const handleResize = () => {
-      if (!mountRef.current) return;
-      const w = mountRef.current.clientWidth || window.innerWidth;
-      const h = mountRef.current.clientHeight || window.innerHeight;
-      chrono.camera.aspect = w / h;
-      chrono.camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-    };
-
-    const handleMouseMove = (e) => {
-      mouseRef.current.x = (e.clientX / window.innerWidth) * 2 - 1;
-      mouseRef.current.y = (e.clientY / window.innerHeight) * 2 - 1;
-    };
-
-    window.addEventListener('resize', handleResize);
-    window.addEventListener('mousemove', handleMouseMove);
-
-    let rafId = 0;
-    const startTime = performance.now();
-    let lastTime = startTime;
-
-    const animate = (now) => {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
-      const elapsed = (now - startTime) / 1000;
-
-      const diff = targetProgressRef.current - progressRef.current;
-      progressRef.current += diff * Math.min(1, dt * 8.5);
-
-      chrono.update(elapsed, progressRef.current, mouseRef.current.x, mouseRef.current.y);
-      renderer.render(chrono.scene, chrono.camera);
-      rafId = requestAnimationFrame(animate);
-    };
-
-    rafId = requestAnimationFrame(animate);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('mousemove', handleMouseMove);
-      chrono.dispose();
-      renderer.dispose();
-    };
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
-  const activeItem = MENU_ITEMS.find((m) => m.id === hoveredId) || MENU_ITEMS[0];
+  const activeItem = MENU_ITEMS.find((m) => m.id === hoveredId) || MENU_ITEMS[3];
+  const isActiveView = isOpen || isExiting;
 
   return (
-    <div className={`chrono-dive-overlay ${isExiting ? 'is-exiting' : ''}`}>
-      {/* 1. Diagonal Crimson Halftone + Swirling Clock Motif Wipe (GPU CSS Keyframe Curtain) */}
-      <div className={`crimson-halftone-wipe ${isExiting ? 'is-exiting' : 'is-entering'}`}>
+    <div
+      className={`chrono-dive-overlay ${isActiveView ? 'is-visible' : 'is-dormant'} ${isExiting ? 'is-exiting' : ''}`}
+      aria-hidden={!isActiveView}
+    >
+      {/* 1. Full Crimson Halftone + Prominent Clock & Spiral Motifs */}
+      <div className="crimson-halftone-wipe">
         <div className="crimson-halftone-dots" />
         <svg className="crimson-swirl-motifs" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-          <g className="motif-clock" transform="translate(520, 170) rotate(-14)">
-            <circle cx="0" cy="0" r="110" fill="rgba(45, 0, 8, 0.25)" />
-            <path d="M0 0 L0 -65 M0 0 L50 22" stroke="rgba(45, 0, 8, 0.42)" strokeWidth="14" strokeLinecap="round" />
+          <g transform="translate(540, 175) rotate(-14)">
+            <circle cx="0" cy="0" r="122" fill="rgba(42, 0, 8, 0.34)" />
+            <path d="M0 0 L0 -75 M0 0 L58 24" stroke="rgba(22, 0, 4, 0.52)" strokeWidth="16" strokeLinecap="round" />
           </g>
-          <g className="motif-clock-small" transform="translate(860, 420) rotate(22)">
-            <circle cx="0" cy="0" r="54" fill="rgba(45, 0, 8, 0.22)" />
-            <path d="M0 0 L0 -32 M0 0 L24 14" stroke="rgba(45, 0, 8, 0.38)" strokeWidth="8" strokeLinecap="round" />
+          <g transform="translate(880, 405) rotate(22)">
+            <circle cx="0" cy="0" r="56" fill="rgba(42, 0, 8, 0.30)" />
+            <path d="M0 0 L0 -34 M0 0 L26 14" stroke="rgba(22, 0, 4, 0.48)" strokeWidth="10" strokeLinecap="round" />
           </g>
           <path
-            d="M1260 280 C1290 250, 1340 280, 1320 330 C1295 385, 1210 370, 1200 300 C1188 215, 1295 170, 1375 225 C1445 272, 1435 395, 1350 435"
+            d="M1280 265 C1312 232, 1368 265, 1344 322 C1318 384, 1222 368, 1210 292 C1196 198, 1315 148, 1404 208 C1482 260, 1470 398, 1375 442"
             fill="none"
-            stroke="rgba(40, 0, 8, 0.28)"
-            strokeWidth="18"
+            stroke="rgba(36, 0, 7, 0.36)"
+            strokeWidth="22"
             strokeLinecap="round"
           />
           <path
-            d="M1060 660 C1085 635, 1125 655, 1110 695 C1090 740, 1020 730, 1012 675 C1002 605, 1090 570, 1155 612"
+            d="M1070 675 C1098 646, 1142 668, 1126 712 C1104 762, 1026 750, 1018 690 C1006 614, 1102 574, 1172 622"
             fill="none"
-            stroke="rgba(40, 0, 8, 0.26)"
-            strokeWidth="14"
+            stroke="rgba(36, 0, 7, 0.32)"
+            strokeWidth="18"
             strokeLinecap="round"
           />
         </svg>
         <div className="crimson-radial-vignette" />
       </div>
 
-      {/* 2. Real-Time 3D Cel-Shaded Over-The-Shoulder Character & Hinged Gear Watch */}
+      {/* 2. Pre-warmed Fullscreen 3D Canvas */}
       <div className="chrono-3d-canvas-mount" ref={mountRef} />
 
-      {/* 3. Dynamic Pointer Line shooting out from right side of Gear Watch -> hovered menu word */}
+      {/* 3. White Pointer Ray shooting from Gear Watch Rim -> Active Option */}
       <AnimatePresence>
-        {menuVisible && !isExiting && (
+        {isOpen && menuVisible && !isExiting && (
           <motion.div
             className="watch-pointer-ray-anchor"
             initial={{ opacity: 0, scaleX: 0 }}
@@ -333,9 +359,9 @@ const PocketWatchMenu = ({
         )}
       </AnimatePresence>
 
-      {/* 4. Persona 5 Staggered Ransom-Note Cutout Menu Fan */}
+      {/* 4. Persona 5 Exploding Radial Ransom-Note Menu Arc */}
       <AnimatePresence>
-        {menuVisible && !isExiting && (
+        {isOpen && menuVisible && !isExiting && (
           <div className="chrono-ransom-menu-fan">
             {MENU_ITEMS.map((item, index) => {
               const Icon = item.icon;
@@ -345,29 +371,27 @@ const PocketWatchMenu = ({
                   key={item.id}
                   type="button"
                   className={`ransom-menu-btn ${isHovered ? 'active' : ''}`}
-                  style={{
-                    '--base-rot': `${item.angle}deg`
-                  }}
+                  style={{ '--base-rot': `${item.angle}deg` }}
                   initial={{
                     opacity: 0,
-                    x: -70,
-                    y: item.offsetY,
-                    scale: 0.55,
+                    x: -80,
+                    y: item.offsetY * 0.45,
+                    scale: 0.35,
                     rotate: item.angle
                   }}
                   animate={{
                     opacity: 1,
                     x: item.offsetX,
                     y: item.offsetY,
-                    scale: isHovered ? 1.08 : 1,
+                    scale: isHovered ? 1.1 : 1,
                     rotate: item.angle
                   }}
-                  exit={{ opacity: 0, x: -50, scale: 0.6 }}
+                  exit={{ opacity: 0, x: -60, scale: 0.4 }}
                   transition={{
                     type: 'spring',
-                    stiffness: 420,
+                    stiffness: 440,
                     damping: 24,
-                    delay: index * 0.035
+                    delay: index * 0.025
                   }}
                   onMouseEnter={() => {
                     if (hoveredId !== item.id) {
@@ -396,22 +420,24 @@ const PocketWatchMenu = ({
       </AnimatePresence>
 
       {/* 5. Top HUD Controls & Escape */}
-      <div className="chrono-dive-hud-bar">
-        <div className="chrono-hud-tag">
-          <Clock size={14} />
-          <span>CHRONO MENU // P5 × SHIN GODZILLA</span>
-        </div>
+      {isActiveView && (
+        <div className="chrono-dive-hud-bar">
+          <div className="chrono-hud-tag">
+            <Clock size={14} />
+            <span>CHRONO MENU // PERSONA</span>
+          </div>
 
-        <button
-          type="button"
-          className="chrono-hud-exit"
-          onClick={() => handleCloseSequence()}
-          title="Close Pocket Watch (ESC)"
-        >
-          <X size={16} />
-          <span>BACK [ESC]</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            className="chrono-hud-exit"
+            onClick={() => handleCloseSequence()}
+            title="Close Pocket Watch (ESC)"
+          >
+            <X size={16} />
+            <span>BACK [ESC]</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 };

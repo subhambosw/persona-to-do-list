@@ -7,11 +7,23 @@
   overflow: hidden;
   user-select: none;
   background: radial-gradient(circle at 46% 52%, #b91c1c 0%, #8f1018 55%, #5c060c 100%);
-  transition: opacity 0.25s ease;
+  transition: opacity 0.22s ease;
+}
+
+.chrono-dive-overlay.is-dormant {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.chrono-dive-overlay.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .chrono-dive-overlay.is-exiting {
-  background: transparent;
+  opacity: 0;
 }
 
 /* 1. Full Crimson Halftone + Spiral Overlay Layer */
@@ -63,9 +75,9 @@
 /* 3. Crisp White Pointer Ray from Watch -> Active Menu Word */
 .watch-pointer-ray-anchor {
   position: absolute;
-  top: 48%;
-  left: 52.5%;
-  width: clamp(58px, 6.8vw, 95px);
+  top: 52%;
+  left: 53.5%;
+  width: clamp(54px, 6.2vw, 90px);
   height: 4px;
   transform-origin: left center;
   z-index: 9;
@@ -77,7 +89,7 @@
 .watch-pointer-line {
   flex: 1;
   height: 2px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.35), #ffffff 65%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.45), #ffffff 70%);
   box-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 14px #c026d3;
 }
 
@@ -90,11 +102,11 @@
   margin-left: -3px;
 }
 
-/* 4. Fan of Persona 5 Staggered Ransom-Note Menu Options */
+/* 4. Radial Fan of Persona 5 Staggered Ransom-Note Menu Options */
 .chrono-ransom-menu-fan {
   position: absolute;
-  top: 50%;
-  left: clamp(64%, 66.5vw, 69.5%);
+  top: 48%;
+  left: clamp(63%, 65.5vw, 68.5%);
   width: 0;
   height: 0;
   z-index: 12;

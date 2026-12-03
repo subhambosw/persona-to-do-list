@@ -1,69 +1,129 @@
-/* Persona Person (Joker) Interactive Widget */
+/* Animated 3D Persona Chrono Character Stage */
 
 .persona-mascot-container {
   position: fixed;
-  bottom: 1.5rem;
-  left: 1.8rem;
+  bottom: 3.6rem;
+  left: 0.7rem;
   z-index: 70;
   display: flex;
   align-items: flex-end;
-  gap: 1rem;
-  pointer-events: auto;
+  gap: 0.4rem;
+  pointer-events: none;
 }
 
-/* Joker Character Cutout Frame */
-.persona-portrait-frame {
+.persona-3d-stage {
   position: relative;
-  width: clamp(100px, 12vw, 160px);
-  aspect-ratio: 1 / 1.1;
-  background: #0d021a;
-  border: 3px solid #9d00ff;
-  box-shadow: -6px 6px 0 #000000, 0 0 25px rgba(157, 0, 255, 0.6);
-  clip-path: polygon(0 8%, 92% 0, 100% 92%, 8% 100%);
-  transform: rotate(-3deg);
+  width: clamp(165px, 16vw, 235px);
+  height: clamp(200px, 21vw, 280px);
+  pointer-events: auto;
   cursor: url('/k32.cur'), pointer;
-  transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.25s ease;
-  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transition: transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.persona-3d-stage:hover {
+  transform: translateY(-4px) scale(1.04);
+}
+
+.mascot-floor-glow {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 68%;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(157, 0, 255, 0.65) 0%, rgba(230, 0, 18, 0.25) 55%, transparent 75%);
+  filter: blur(6px);
+  pointer-events: none;
+  transition: all 0.25s ease;
+}
+
+.persona-3d-stage.is-hovered .mascot-floor-glow {
+  width: 82%;
+  background: radial-gradient(ellipse at center, rgba(255, 230, 0, 0.75) 0%, rgba(192, 38, 211, 0.5) 55%, transparent 78%);
+}
+
+.mascot-3d-canvas-host {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.75));
+}
+
+.mascot-3d-canvas-host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Persona 5 Slanted Callout Tag */
+.mascot-action-pill {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%) skewX(-10deg);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #9d00ff;
+  padding: 3px 10px;
+  font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif;
+  font-size: 11px;
+  letter-spacing: 1.2px;
+  box-shadow: -3px 3px 0 #000000;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: all 0.2s ease;
+}
+
+.persona-3d-stage.is-hovered .mascot-action-pill {
+  background: #ffe600;
+  color: #000000;
+  border-color: #000000;
+}
+
+.mascot-pill-spin {
+  color: #ffe600;
+  animation: pill-tick 4s linear infinite;
+}
+
+.persona-3d-stage.is-hovered .mascot-pill-spin {
+  color: #fc1600;
+}
+
+@keyframes pill-tick {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Quick Godzilla Roar Button */
+.mascot-roar-btn {
+  position: absolute;
+  top: 14px;
+  left: 10px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(13, 2, 26, 0.85);
+  border: 1.5px solid #c026d3;
+  color: #e9d5ff;
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+  z-index: 5;
+  transition: all 0.18s ease;
 }
 
-.persona-portrait-frame:hover {
-  transform: rotate(0deg) scale(1.08);
-  border-color: #e879f9;
-  box-shadow: -8px 8px 0 #000000, 0 0 35px rgba(232, 121, 249, 0.9);
-}
-
-.persona-portrait-img {
-  width: 90%;
-  height: 90%;
-  object-fit: contain;
-  filter: drop-shadow(0 0 10px rgba(232, 121, 249, 0.6));
-  transition: filter 0.2s ease, transform 0.2s ease;
-  user-select: none;
-}
-
-.persona-portrait-frame:hover .persona-portrait-img {
-  filter: drop-shadow(0 0 16px #ffffff);
-  transform: scale(1.05);
-}
-
-/* Character Tag */
-.persona-name-tag {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: #000000;
-  color: #ffffff;
-  font-family: 'Luckiest Guy', cursive;
-  font-size: 0.9rem;
-  letter-spacing: 0.08em;
-  text-align: center;
-  padding: 0.15rem 0;
-  border-top: 1px solid #9d00ff;
-  text-shadow: 0 0 6px rgba(232, 121, 249, 0.8);
+.mascot-roar-btn:hover {
+  background: #fc1600;
+  color: #ffe600;
+  border-color: #ffffff;
+  transform: scale(1.15);
 }
 
 /* Comic Speech Bubble */
@@ -71,40 +131,34 @@
   position: relative;
   background: #ffffff;
   color: #000000;
-  padding: 0.6rem 1rem;
-  max-width: 260px;
+  padding: 0.55rem 0.9rem;
+  max-width: 230px;
   clip-path: polygon(4% 0%, 100% 0%, 96% 100%, 0% 100%);
-  transform: rotate(2deg);
+  transform: rotate(1.5deg);
   box-shadow: -4px 4px 0 #000000;
   border: 2px solid #000000;
-  margin-bottom: 2rem;
+  margin-bottom: 3.4rem;
+  pointer-events: auto;
   cursor: url('/k32.cur'), pointer;
+  transition: transform 0.2s ease;
 }
 
-.persona-speech-bubble::before {
-  content: '';
-  position: absolute;
-  bottom: 10px;
-  left: -12px;
-  width: 0;
-  height: 0;
-  border-top: 8px solid transparent;
-  border-bottom: 8px solid transparent;
-  border-right: 14px solid #ffffff;
+.persona-speech-bubble:hover {
+  transform: rotate(0deg) scale(1.03);
 }
 
 .speech-sender {
   font-family: 'Bebas Neue', sans-serif;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   letter-spacing: 0.08em;
   color: #9d00ff;
   display: block;
-  margin-bottom: 0.1rem;
+  margin-bottom: 0.08rem;
 }
 
 .speech-text {
   font-family: 'PersonaHelvetica', 'Luckiest Guy', sans-serif;
-  font-size: 0.95rem;
+  font-size: 0.88rem;
   line-height: 1.25;
   color: #000000;
   margin: 0;
@@ -114,7 +168,7 @@
   color: #fc1600;
   font-family: 'Luckiest Guy', cursive;
   letter-spacing: 0.05em;
-  font-size: 1.05rem;
+  font-size: 1rem;
   text-shadow: 1px 1px 0 #ffe600;
 }
 
@@ -161,87 +215,8 @@
   }
 }
 
-/* Animated Gear Pocket Watch Badge in Joker's Hand */
-.mascot-pocket-watch-badge {
-  position: absolute;
-  bottom: 22px;
-  right: 8px;
-  width: 32px;
-  height: 32px;
-  background: #110526;
-  border: 2px solid #ffe600;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10;
-  box-shadow: 0 0 14px rgba(255, 230, 0, 0.8), -2px 2px 0 #000;
-  cursor: pointer;
-  animation: watchFloat 2.5s infinite ease-in-out;
-}
-
-@keyframes watchFloat {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-3px) scale(1.08); }
-}
-
-.mascot-watch-cog-ring {
-  position: absolute;
-  inset: -3px;
-  border-radius: 50%;
-  border: 2px dashed #9d00ff;
-  animation: cogSpin 6s linear infinite;
-}
-
-@keyframes cogSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.mascot-watch-hand-tick {
-  position: absolute;
-  top: 5px;
-  left: 50%;
-  width: 2px;
-  height: 10px;
-  background: #e60012;
-  transform-origin: bottom center;
-  animation: handTick 2s linear infinite;
-}
-
-@keyframes handTick {
-  from { transform: translateX(-50%) rotate(0deg); }
-  to { transform: translateX(-50%) rotate(360deg); }
-}
-
-.mascot-watch-icon {
-  color: #ffe600;
-  position: relative;
-  z-index: 2;
-  filter: drop-shadow(0 0 4px #ffe600);
-}
-
-/* Costume Switch Button */
-.mascot-costume-switch-btn {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  background: rgba(0, 0, 0, 0.75);
-  border: 1px solid #c026d3;
-  color: #c4b5fd;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 12;
-  transition: all 0.2s ease;
-}
-
-.mascot-costume-switch-btn:hover {
-  background: #c026d3;
-  color: #fff;
-  transform: rotate(180deg) scale(1.2);
+@media (max-width: 768px) {
+  .persona-speech-bubble {
+    display: none;
+  }
 }

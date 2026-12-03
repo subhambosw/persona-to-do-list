@@ -319,6 +319,7 @@ function App() {
         }}
         onOpenConfidants={() => setIsConfidantsOpen(true)}
         onOpenEvolution={() => setIsEvolutionOpen(true)}
+        onOpenStats={() => setIsStatsOpen(true)}
       />
     </div>
   );

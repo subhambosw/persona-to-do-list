@@ -1,22 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import * as THREE from 'three';
 import { motion, AnimatePresence } from 'framer-motion';
 import { sounds } from '../../utils/audio.js';
-import { asset } from '../../utils/assets.js';
-import { Clock, RefreshCw } from 'lucide-react';
+import { createPhantomChronoScene } from '../PocketWatchMenu/ChronoCharacter3D.js';
+import { Clock, Volume2 } from 'lucide-react';
 import './PersonaMascot.css';
 
 const DIALOGUES = [
-  'Looking cool, Joker! Press me to check the Chrono Pocket Watch.',
-  'Take your time... or the atomic blast will vaporize Tokyo!',
-  'Have you sent the calling card yet? Check the Chrono Watch!',
-  'One step closer to finishing the mission! Open the Pocket Watch.',
-  'Stay focused! Deadlines wait for no one.'
+  'Press me to dive into the Chrono Pocket Watch!',
+  'Take your time... or the atomic blast hits Tokyo!',
+  'Need focus or a break? Open the Gear Watch!',
+  'Click me to zoom over my shoulder into the Chrono Menu!'
 ];
 
 const PersonaMascot = ({ recentEvent, onTriggerRoar, onOpenPocketWatch }) => {
-  const [costume, setCostume] = useState('joker'); // 'joker' or 'glasses'
+  const canvasMountRef = useRef(null);
+  const hoveredRef = useRef(false);
+
   const [speech, setSpeech] = useState(DIALOGUES[0]);
   const [isRoaring, setIsRoaring] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
 
   // React to recent task events (task completed / finished)
   useEffect(() => {
@@ -32,10 +35,53 @@ const PersonaMascot = ({ recentEvent, onTriggerRoar, onOpenPocketWatch }) => {
       setSpeech('PALACE SECURED! MAXIMUM ATOMIC POWER REACHED!');
       const timer = setTimeout(() => setIsRoaring(false), 1200);
       return () => clearTimeout(timer);
+    } else if (recentEvent.type === 'ENERGY_REWARDED') {
+      setSpeech(`CHRONO SYNC! ${recentEvent.title}`);
     }
   }, [recentEvent]);
 
-  // Primary action: Camera dive into the Pocket Watch Menu!
+  // Mount live animated 3D Character holding the gear stopwatch in idle state
+  useEffect(() => {
+    const container = canvasMountRef.current;
+    if (!container) return;
+
+    const width = container.clientWidth || 220;
+    const height = container.clientHeight || 260;
+
+    const renderer = new THREE.WebGLRenderer({
+      alpha: true,
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(width, height);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+
+    const chrono = createPhantomChronoScene();
+    chrono.camera.aspect = width / height;
+    chrono.camera.updateProjectionMatrix();
+
+    let rafId = 0;
+    const startTime = performance.now();
+
+    const animate = (now) => {
+      const elapsed = (now - startTime) / 1000;
+      chrono.updateIdleWidget(elapsed, hoveredRef.current);
+      renderer.render(chrono.scene, chrono.camera);
+      rafId = requestAnimationFrame(animate);
+    };
+
+    rafId = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      chrono.dispose();
+      renderer.dispose();
+    };
+  }, []);
+
   const handleMascotClick = () => {
     sounds.playClick();
     if (onOpenPocketWatch) {
@@ -43,19 +89,14 @@ const PersonaMascot = ({ recentEvent, onTriggerRoar, onOpenPocketWatch }) => {
     }
   };
 
-  const handleToggleCostume = (e) => {
+  const handleTriggerRoarClick = (e) => {
     e.stopPropagation();
     sounds.playGodzillaRoar();
     setIsRoaring(true);
-    setCostume((prev) => (prev === 'joker' ? 'glasses' : 'joker'));
-    const nextQuote = DIALOGUES[Math.floor(Math.random() * DIALOGUES.length)];
-    setSpeech(nextQuote);
+    setSpeech('SKREEEE-OOOONK!! CHECK THE CHRONO WATCH!');
     if (onTriggerRoar) onTriggerRoar();
     setTimeout(() => setIsRoaring(false), 900);
   };
-
-  const imageSrc = costume === 'joker' ? asset('joker.png') : asset('tytpfp.png');
-  const nameLabel = costume === 'joker' ? 'JOKER // PHANTOM' : 'REN // SHUJIN';
 
   return (
     <>
@@ -74,42 +115,43 @@ const PersonaMascot = ({ recentEvent, onTriggerRoar, onOpenPocketWatch }) => {
       </AnimatePresence>
 
       <div className="persona-mascot-container">
-        {/* Slanted Comic Portrait Box (Press to zoom into the Stopwatch!) */}
+        {/* Live 3D Cel-Shaded Character holding the Animated Gear Stopwatch */}
         <motion.div
-          className="persona-portrait-frame"
+          className={`persona-3d-stage ${isHovered ? 'is-hovered' : ''}`}
           onClick={handleMascotClick}
-          title="Press Joker to zoom into the Chrono Stopwatch Menu!"
-          whileHover={{ scale: 1.1, rotate: 0 }}
-          whileTap={{ scale: 0.95 }}
+          onMouseEnter={() => {
+            hoveredRef.current = true;
+            setIsHovered(true);
+            sounds.playClick();
+          }}
+          onMouseLeave={() => {
+            hoveredRef.current = false;
+            setIsHovered(false);
+          }}
+          whileTap={{ scale: 0.94 }}
+          title="Press character to zoom over shoulder into the Chrono Stopwatch!"
         >
-          <motion.img
-            key={costume}
-            src={imageSrc}
-            alt="Persona 5 Joker"
-            className="persona-portrait-img"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ type: "spring", stiffness: 350, damping: 20 }}
-          />
+          {/* Neon radial shadow pedestal behind 3D character */}
+          <div className="mascot-floor-glow" />
 
-          {/* Animated Gear Stopwatch in Joker's Hand */}
-          <div className="mascot-pocket-watch-badge" title="Animated Chrono Stopwatch">
-            <div className="mascot-watch-cog-ring" />
-            <div className="mascot-watch-hand-tick" />
-            <Clock size={14} className="mascot-watch-icon" />
+          {/* Live WebGL 3D Character & Ticking Watch */}
+          <div className="mascot-3d-canvas-host" ref={canvasMountRef} />
+
+          {/* Floating Animated Watch Callout Tag */}
+          <div className="mascot-action-pill">
+            <Clock size={12} className="mascot-pill-spin" />
+            <span>CHRONO WATCH</span>
           </div>
 
-          {/* Quick Costume Switch Button */}
+          {/* Optional Roar Trigger Button */}
           <button
             type="button"
-            className="mascot-costume-switch-btn"
-            onClick={handleToggleCostume}
-            title="Toggle Joker / Ren costume"
+            className="mascot-roar-btn"
+            onClick={handleTriggerRoarClick}
+            title="Unleash Shin Godzilla Roar"
           >
-            <RefreshCw size={11} />
+            <Volume2 size={12} />
           </button>
-
-          <div className="persona-name-tag">{nameLabel}</div>
         </motion.div>
 
         {/* Dynamic Comic Speech Bubble & Action Prompt */}
@@ -120,7 +162,7 @@ const PersonaMascot = ({ recentEvent, onTriggerRoar, onOpenPocketWatch }) => {
           animate={{ opacity: 1, x: 0 }}
           title="Click to dive into the Chrono Stopwatch!"
         >
-          <span className="speech-sender">CHRONO POCKET WATCH // CLICK ME</span>
+          <span className="speech-sender">PHANTOM CHRONO // CLICK CHARACTER</span>
           <p className={`speech-text ${isRoaring ? 'roar-highlight' : ''}`}>
             {speech}
           </p>
